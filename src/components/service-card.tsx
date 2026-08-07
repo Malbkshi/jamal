@@ -1,8 +1,6 @@
-"use client";
-
-import Image from 'next/image';
-import Link from 'next/link';
-import { motion } from 'framer-motion';
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
 type ServiceCardProps = {
   id: string;
@@ -10,41 +8,58 @@ type ServiceCardProps = {
   description: string;
   imageUrl?: string;
   image_url?: string;
+  price?: number;
   href: string;
 };
 
-export default function ServiceCard({ id, title, description, imageUrl, image_url, href }: ServiceCardProps) {
-  const finalImageUrl = imageUrl || image_url || '/images/services/cleaning.png';
+export default function ServiceCard({
+  id,
+  title,
+  description,
+  imageUrl,
+  image_url,
+  price,
+  href,
+}: ServiceCardProps) {
+  const cover = imageUrl || image_url || "/images/services/cleaning.png";
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.4, delay: 0.1 }}
-      className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-shadow duration-300"
-    >
-      <div className="relative aspect-[4/3] w-full">
+    <article className="group card-interactive relative flex h-full flex-col overflow-hidden">
+      <div className="relative aspect-[4/3] overflow-hidden bg-raised">
         <Image
-          src={finalImageUrl}
-          alt={title}
+          src={cover}
+          alt=""
           fill
-          className={`${id === 'esthemax' ? 'object-contain bg-white' : 'object-cover'}`}
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          quality={90}
-          priority={id === 'esthemax'}
+          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+          className={`transition-transform duration-700 ease-smooth group-hover:scale-[1.04] ${
+            id === "esthemax" ? "bg-white object-contain p-4" : "object-cover"
+          }`}
         />
       </div>
-      <div className="p-5">
-        <h3 className="text-xl font-bold text-pink-600 mb-2">{title}</h3>
-        <p className="text-gray-600 mb-4 text-sm line-clamp-2">{description}</p>
-        <Link 
-          href={href} 
-          className="inline-block bg-pink-500 text-white px-4 py-2 rounded-full text-sm font-medium hover:bg-pink-600 transition-colors"
-        >
-          المزيد
-        </Link>
+
+      <div className="flex flex-1 flex-col p-6">
+        <h3 className="text-title leading-snug">
+          <Link href={href} className="after:absolute after:inset-0">
+            {title}
+          </Link>
+        </h3>
+        <p className="clamp-3 mt-3 flex-1 text-sm leading-relaxed text-muted">{description}</p>
+
+        <div className="mt-6 flex items-center justify-between border-t border-line pt-5">
+          {price ? (
+            <span className="font-display text-lg font-bold">
+              {price}
+              <span className="mr-1 text-xs font-medium text-faint">د.ل</span>
+            </span>
+          ) : (
+            <span className="text-sm text-faint">حسب الجلسة</span>
+          )}
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand">
+            التفاصيل
+            <ArrowLeft size={15} className="transition-transform duration-300 group-hover:-translate-x-1" />
+          </span>
+        </div>
       </div>
-    </motion.div>
+    </article>
   );
-} 
+}

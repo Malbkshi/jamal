@@ -1,12 +1,50 @@
-import EsthemaxProducts from '@/components/EsthemaxProducts';
+import type { Metadata } from "next";
+import Link from "next/link";
+import EsthemaxProducts from "@/components/EsthemaxProducts";
+import JsonLd from "@/components/json-ld";
+import { breadcrumbSchema } from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: "منتجات Esthemax",
+  description:
+    "منتجات Esthemax المهنية المستخدمة في جلسات مركز منال الجمال: أقنعة الهيدروجيلي، كريمات التدليك، وجل التقشير.",
+  alternates: { canonical: "/esthemax" },
+  openGraph: {
+    title: "منتجات Esthemax | مركز منال الجمال",
+    description: "المنتجات المهنية المستخدمة داخل جلسات المركز.",
+    url: "/esthemax",
+    type: "website",
+  },
+};
 
 export default function EsthemaxPage() {
   return (
-    <main className="min-h-screen py-12">
-      <div className="container mx-auto px-4">
-        <h1 className="text-4xl font-bold text-center mb-8">Esthemax Products</h1>
+    <>
+      <JsonLd
+        data={breadcrumbSchema([
+          { name: "الرئيسية", path: "/" },
+          { name: "منتجات Esthemax", path: "/esthemax" },
+        ])}
+      />
+
+      <div className="shell py-12 md:py-16">
+        <header className="mx-auto mb-14 max-w-2xl text-center">
+          <p className="eyebrow mb-3">منتجات مهنية</p>
+          <h1 className="text-display">Esthemax</h1>
+          <p className="mt-5 text-lede text-muted">
+            مجموعة المنتجات المهنية المستخدمة داخل جلسات المركز، مختارة حسب نوع البشرة
+            والبروتوكول المناسب لكل حالة.
+          </p>
+        </header>
+
         <EsthemaxProducts />
+
+        <div className="mt-section text-center">
+          <Link href="/booking" className="btn-brand">
+            احجزي جلسة Esthemax
+          </Link>
+        </div>
       </div>
-    </main>
+    </>
   );
-} 
+}

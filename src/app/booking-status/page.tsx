@@ -1,253 +1,177 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@supabase/supabase-js";
-import { Phone, Mail, Search, Loader2, Calendar, Clock, MessageSquare } from "lucide-react";
+import { Calendar, Clock, Loader2, Mail, MessageSquare, Phone, Search } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { services as seedServices } from "@/data/services";
+import { formatDate } from "@/lib/format";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  {
-    db: {
-      schema: 'public'
-    },
-    auth: {
-      persistSession: false
-    }
-  }
-);
-
-interface Booking {
+interface BookingRow {
   id: string;
   service_id: string;
-  customer_name: string;
-  phone_number: string;
-  email: string;
   booking_date: string;
   booking_time: string;
   status: string;
   notes: string | null;
   created_at: string;
-  services?: {
-    title: string;
-    price: number;
-  };
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  pending: "قيد الانتظار",
+  confirmed: "مؤكد",
+  cancelled: "ملغي",
+};
+
+const STATUS_STYLE: Record<string, string> = {
+  pending: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-900",
+  confirmed: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-200 dark:border-emerald-900",
+  cancelled: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-200 dark:border-red-900",
+};
+
+function serviceTitle(id: string) {
+  return seedServices.find((s) => s.id === id)?.title ?? id;
 }
 
 export default function BookingStatusPage() {
   const [searchType, setSearchType] = useState<"phone" | "email">("phone");
-  const [searchValue, setSearchValue] = useState("");
-  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [value, setValue] = useState("");
+  const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [searched, setSearched] = useState(false);
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSearch = async (event: React.FormEvent) => {
+    event.preventDefault();
     setError(null);
-    setLoading(true);
     setBookings([]);
+    setSearched(false);
 
-    try {
-      let query = supabase
-        .from("bookings")
-        .select(`
-          *,
-          services (
-            title,
-            price
-          )
-        `)
-        .order('created_at', { ascending: false });
-
-      if (searchType === "phone") {
-        query = query.eq("phone_number", searchValue);
-      } else {
-        query = query.eq("email", searchValue);
-      }
-
-      const { data, error } = await query;
-
-      if (error) {
-        throw error;
-      }
-
-      if (!data || data.length === 0) {
-        setError("لم يتم العثور على حجوزات");
-        return;
-      }
-
-      setBookings(data);
-    } catch (err: any) {
-      setError(err.message || "حدث خطأ أثناء البحث عن الحجوزات");
-    } finally {
-      setLoading(false);
+    if (!supabase) {
+      setError("خدمة البحث غير متاحة حالياً.");
+      return;
     }
-  };
-
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "approved":
-        return "bg-pink-100 text-pink-800";
-      case "pending":
-        return "bg-yellow-100 text-yellow-800";
-      case "cancelled":
-        return "bg-red-100 text-red-800";
-      default:
-        return "bg-gray-100 text-gray-800";
+    if (value.trim().length < 6) {
+      setError("الرجاء إدخال رقم هاتف أو بريد إلكتروني صحيح.");
+      return;
     }
-  };
 
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case "approved":
-        return "تم الموافقة";
-      case "pending":
-        return "قيد الانتظار";
-      case "cancelled":
-        return "ملغي";
-      default:
-        return status;
+    setLoading(true);
+    // Server-side function: matches only the contact given, so the bookings
+    // table itself is never readable from the browser.
+    const { data, error: rpcError } = await supabase.rpc("find_bookings", {
+      contact: value.trim(),
+    });
+    setLoading(false);
+    setSearched(true);
+
+    if (rpcError) {
+      console.error(rpcError);
+      setError("حدث خطأ أثناء البحث. الرجاء المحاولة مرة أخرى.");
+      return;
     }
+
+    setBookings((data ?? []) as BookingRow[]);
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-white py-6 px-4">
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-white shadow-sm border-b border-gray-100 mb-8">
-          <div className="px-6 py-8">
-            <h2 className="text-2xl font-bold text-center mb-2 text-gray-900">
-              البحث عن حالة الحجز
-            </h2>
-            <p className="text-sm text-gray-600 text-center mb-6">
-              أدخل رقم الهاتف أو البريد الإلكتروني للبحث عن حجوزاتك
-            </p>
+    <div className="shell py-12 md:py-16">
+      <header className="mx-auto mb-10 max-w-xl text-center">
+        <h1 className="text-headline">البحث عن حالة الحجز</h1>
+        <p className="mt-4 text-muted">
+          أدخلي رقم الهاتف أو البريد الإلكتروني الذي استخدمته عند الحجز.
+        </p>
+      </header>
 
-            <form onSubmit={handleSearch} className="space-y-4">
-              <div className="flex space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setSearchType("phone")}
-                  className={`flex-1 py-2 px-4 text-sm font-medium ${
-                    searchType === "phone"
-                      ? "bg-pink-600 text-white"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                  }`}
-                >
-                  رقم الهاتف
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSearchType("email")}
-                  className={`flex-1 py-2 px-4 text-sm font-medium ${
-                    searchType === "email"
-                      ? "bg-pink-600 text-white"
-                      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-                  }`}
-                >
-                  البريد الإلكتروني
-                </button>
-              </div>
-
-              <div className="relative">
-                {searchType === "phone" ? (
-                  <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                ) : (
-                  <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                )}
-                <input
-                  type={searchType === "phone" ? "tel" : "email"}
-                  value={searchValue}
-                  onChange={(e) => setSearchValue(e.target.value)}
-                  className="w-full border-gray-300 shadow-sm focus:border-pink-500 focus:ring-pink-500 pl-10 text-sm bg-white"
-                  placeholder={
-                    searchType === "phone"
-                      ? "أدخل رقم الهاتف"
-                      : "أدخل البريد الإلكتروني"
-                  }
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-2.5 px-4 border border-transparent text-sm font-medium text-white bg-pink-600 hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-500 flex items-center justify-center"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="animate-spin -ml-1 mr-2 h-4 w-4" />
-                    جاري البحث...
-                  </>
-                ) : (
-                  <>
-                    <Search className="mr-2 h-4 w-4" />
-                    بحث
-                  </>
-                )}
-              </button>
-            </form>
-
-            {error && (
-              <div className="mt-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 text-sm" role="alert">
-                {error}
-              </div>
-            )}
-          </div>
+      <form onSubmit={handleSearch} className="card mx-auto max-w-xl space-y-5 p-6 sm:p-8">
+        <div className="grid grid-cols-2 gap-2 rounded-full bg-raised p-1">
+          {(["phone", "email"] as const).map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => setSearchType(type)}
+              aria-pressed={searchType === type}
+              className={`rounded-full px-4 py-2.5 text-sm font-semibold transition-colors ${
+                searchType === type ? "bg-surface text-ink shadow-soft" : "text-muted"
+              }`}
+            >
+              {type === "phone" ? "رقم الهاتف" : "البريد الإلكتروني"}
+            </button>
+          ))}
         </div>
 
-        {bookings.length > 0 && (
-          <div className="bg-white shadow-sm border-b border-gray-100">
-            <div className="px-6 py-8">
-              <h3 className="text-xl font-bold text-gray-900 mb-6">الحجوزات</h3>
-              <div className="space-y-4">
-                {bookings.map((booking) => (
-                  <div
-                    key={booking.id}
-                    className="bg-gray-50 p-6 border border-gray-200 hover:border-pink-200 transition-colors duration-200"
-                  >
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-lg text-gray-900 mb-2">
-                          {booking.services?.title}
-                        </h4>
-                        <div className="flex flex-col sm:flex-row gap-2 text-sm text-gray-600">
-                          <div className="flex items-center">
-                            <Calendar className="w-4 h-4 ml-2 text-pink-500" />
-                            {new Date(booking.booking_date).toLocaleDateString("ar-SA")}
-                          </div>
-                          <div className="flex items-center">
-                            <Clock className="w-4 h-4 ml-2 text-pink-500" />
-                            {booking.booking_time}
-                          </div>
-                        </div>
-                      </div>
-                      <span
-                        className={`px-3 py-1.5 text-sm font-medium ${
-                          booking.status === "approved"
-                            ? "bg-pink-50 text-pink-700 border border-pink-200"
-                            : booking.status === "pending"
-                            ? "bg-amber-50 text-amber-700 border border-amber-200"
-                            : "bg-red-50 text-red-700 border border-red-200"
-                        }`}
-                      >
-                        {getStatusText(booking.status)}
-                      </span>
-                    </div>
-                    {booking.notes && (
-                      <div className="mt-4 pt-4 border-t border-gray-200">
-                        <p className="text-sm text-gray-600 flex items-start">
-                          <MessageSquare className="w-4 h-4 ml-2 mt-0.5 text-pink-500" />
-                          {booking.notes}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
+        <div className="relative">
+          <label htmlFor="lookup" className="sr-only">
+            {searchType === "phone" ? "رقم الهاتف" : "البريد الإلكتروني"}
+          </label>
+          {searchType === "phone" ? (
+            <Phone size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-faint" />
+          ) : (
+            <Mail size={16} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-faint" />
+          )}
+          <input
+            id="lookup"
+            type={searchType === "phone" ? "tel" : "email"}
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            className="field pr-11"
+            placeholder={searchType === "phone" ? "أدخلي رقم الهاتف" : "أدخلي البريد الإلكتروني"}
+            required
+          />
+        </div>
+
+        <button type="submit" disabled={loading} className="btn-brand w-full">
+          {loading ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
+          {loading ? "جاري البحث..." : "بحث"}
+        </button>
+
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
+          </p>
         )}
-      </div>
+      </form>
+
+      {searched && bookings.length === 0 && !error && (
+        <p className="mt-8 text-center text-muted">لم يتم العثور على حجوزات بهذه البيانات.</p>
+      )}
+
+      {bookings.length > 0 && (
+        <section className="mx-auto mt-10 max-w-xl space-y-4" aria-label="نتائج البحث">
+          <h2 className="text-title">حجوزاتك ({bookings.length})</h2>
+          {bookings.map((booking) => (
+            <article key={booking.id} className="card p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <h3 className="text-base font-bold">{serviceTitle(booking.service_id)}</h3>
+                <span
+                  className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium ${
+                    STATUS_STYLE[booking.status] ?? STATUS_STYLE.pending
+                  }`}
+                >
+                  {STATUS_LABEL[booking.status] ?? booking.status}
+                </span>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <Calendar size={14} className="text-brand" />
+                  {formatDate(booking.booking_date)}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <Clock size={14} className="text-brand" />
+                  {booking.booking_time}
+                </span>
+              </div>
+
+              {booking.notes && (
+                <p className="mt-4 flex items-start gap-2 border-t border-line pt-4 text-sm text-muted">
+                  <MessageSquare size={14} className="mt-0.5 shrink-0 text-brand" />
+                  {booking.notes}
+                </p>
+              )}
+            </article>
+          ))}
+        </section>
+      )}
     </div>
   );
-} 
+}

@@ -1,0 +1,8 @@
+import ArticleEditor from "@/components/article-editor";
+
+export const metadata = { title: "تحرير المقال", robots: { index: false, follow: false } };
+
+export default async function EditArticlePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  return <ArticleEditor articleId={id} />;
+}

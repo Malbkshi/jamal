@@ -1,19 +1,34 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
-import { FaUsers, FaCalendarAlt, FaClock, FaPhone, FaStar, FaTrash, FaCheck, FaTimes, FaSearch, FaFilter, FaReply, FaSignOutAlt } from 'react-icons/fa';
-import { signOut, isAdmin } from '@/lib/auth';
-import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Check,
+  LogOut,
+  MessageSquare,
+  Newspaper,
+  Search,
+  Star,
+  Trash2,
+  X,
+} from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { isAdmin, signOut } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
+
+type BookingStatus = "pending" | "confirmed" | "cancelled";
 
 interface Booking {
   id: string;
-  name: string;
-  phone: string;
-  service: string;
-  date: string;
-  time: string;
-  status: 'pending' | 'confirmed' | 'cancelled';
+  service_id: string;
+  customer_name: string;
+  phone_number: string;
+  email: string | null;
+  booking_date: string;
+  booking_time: string;
+  notes: string | null;
+  status: BookingStatus;
   created_at: string;
 }
 
@@ -22,321 +37,388 @@ interface Review {
   name: string;
   rating: number;
   review: string;
+  response: string | null;
+  approved: boolean;
   created_at: string;
-  response?: string;
 }
 
+const STATUS_LABEL: Record<BookingStatus, string> = {
+  pending: "قيد الانتظار",
+  confirmed: "مؤكد",
+  cancelled: "ملغي",
+};
+
+const STATUS_STYLE: Record<BookingStatus, string> = {
+  pending: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-900",
+  confirmed: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-200 dark:border-emerald-900",
+  cancelled: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-200 dark:border-red-900",
+};
+
 export default function AdminDashboard() {
+  const router = useRouter();
+  const [authorised, setAuthorised] = useState(false);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'confirmed' | 'cancelled'>('all');
-  const [serviceFilter, setServiceFilter] = useState('all');
-  const [reviewResponse, setReviewResponse] = useState<{ [key: string]: string }>({});
-  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | BookingStatus>("all");
+  const [responses, setResponses] = useState<Record<string, string>>({});
 
-  useEffect(() => {
-    checkAuth();
-    fetchData();
-  }, [checkAuth, fetchData]);
-
-  const checkAuth = async () => {
-    const isAdminUser = await isAdmin();
-    if (!isAdminUser) {
-      router.push('/admin/login');
+  const loadData = useCallback(async () => {
+    if (!supabase) {
+      setError("لم يتم ضبط إعدادات Supabase.");
+      setLoading(false);
+      return;
     }
-  };
-
-  const fetchData = async () => {
     try {
-      await Promise.all([fetchBookings(), fetchReviews()]);
+      const [bookingsResult, reviewsResult] = await Promise.all([
+        supabase.from("bookings").select("*").order("created_at", { ascending: false }),
+        supabase.from("reviews").select("*").order("created_at", { ascending: false }),
+      ]);
+
+      if (bookingsResult.error) throw bookingsResult.error;
+      if (reviewsResult.error) throw reviewsResult.error;
+
+      setBookings((bookingsResult.data ?? []) as Booking[]);
+      setReviews((reviewsResult.data ?? []) as Review[]);
+      setError(null);
     } catch (err) {
-      setError('حدث خطأ أثناء تحميل البيانات');
-      console.error('Error fetching data:', err);
+      console.error("Error fetching admin data:", err);
+      setError("حدث خطأ أثناء تحميل البيانات");
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  // Gate on auth first, then load — never fetch for a signed-out visitor.
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      const ok = await isAdmin();
+      if (cancelled) return;
+      if (!ok) {
+        router.replace("/admin/login");
+        return;
+      }
+      setAuthorised(true);
+      await loadData();
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [loadData, router]);
+
+  const updateBookingStatus = async (id: string, status: BookingStatus) => {
+    if (!supabase) return;
+    const previous = bookings;
+    setBookings((list) => list.map((b) => (b.id === id ? { ...b, status } : b)));
+
+    const { error: updateError } = await supabase.from("bookings").update({ status }).eq("id", id);
+    if (updateError) {
+      console.error("Error updating booking:", updateError);
+      setBookings(previous);
+      setError("تعذّر تحديث حالة الحجز");
+    }
   };
 
-  const fetchBookings = async () => {
-    const { data, error } = await supabase
-      .from('bookings')
-      .select('*')
-      .order('created_at', { ascending: false });
+  const setReviewApproval = async (id: string, approved: boolean) => {
+    if (!supabase) return;
+    const previous = reviews;
+    setReviews((list) => list.map((r) => (r.id === id ? { ...r, approved } : r)));
 
-    if (error) throw error;
-    setBookings(data || []);
-  };
-
-  const fetchReviews = async () => {
-    const { data, error } = await supabase
-      .from('reviews')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    setReviews(data || []);
-  };
-
-  const updateBookingStatus = async (id: string, status: 'confirmed' | 'cancelled') => {
-    try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status })
-        .eq('id', id);
-
-      if (error) throw error;
-    } catch (err) {
-      console.error('Error updating booking:', err);
+    const { error: updateError } = await supabase.from("reviews").update({ approved }).eq("id", id);
+    if (updateError) {
+      console.error("Error updating review:", updateError);
+      setReviews(previous);
     }
   };
 
   const deleteReview = async (id: string) => {
-    try {
-      const { error } = await supabase
-        .from('reviews')
-        .delete()
-        .eq('id', id);
+    if (!supabase) return;
+    if (!window.confirm("هل تريدين حذف هذه المراجعة نهائياً؟")) return;
 
-      if (error) throw error;
-    } catch (err) {
-      console.error('Error deleting review:', err);
+    const previous = reviews;
+    setReviews((list) => list.filter((r) => r.id !== id));
+
+    const { error: deleteError } = await supabase.from("reviews").delete().eq("id", id);
+    if (deleteError) {
+      console.error("Error deleting review:", deleteError);
+      setReviews(previous);
     }
   };
 
-  const addReviewResponse = async (reviewId: string) => {
-    try {
-      const { error } = await supabase
-        .from('reviews')
-        .update({ response: reviewResponse[reviewId] })
-        .eq('id', reviewId);
+  const submitResponse = async (reviewId: string) => {
+    if (!supabase) return;
+    const response = (responses[reviewId] ?? "").trim();
+    if (!response) return;
 
-      if (error) throw error;
-      setReviewResponse({ ...reviewResponse, [reviewId]: '' });
-      fetchReviews();
-    } catch (err) {
-      console.error('Error adding review response:', err);
+    const { error: updateError } = await supabase
+      .from("reviews")
+      .update({ response })
+      .eq("id", reviewId);
+
+    if (updateError) {
+      console.error("Error saving response:", updateError);
+      return;
     }
+    setReviews((list) => list.map((r) => (r.id === reviewId ? { ...r, response } : r)));
+    setResponses((map) => ({ ...map, [reviewId]: "" }));
   };
 
   const handleSignOut = async () => {
     await signOut();
-    router.push('/admin/login');
+    router.replace("/admin/login");
   };
 
-  const filteredBookings = bookings.filter(booking => {
-    const matchesSearch = 
-      booking.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      booking.phone.includes(searchTerm) ||
-      booking.service.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = statusFilter === 'all' || booking.status === statusFilter;
-    const matchesService = serviceFilter === 'all' || booking.service === serviceFilter;
-    
-    return matchesSearch && matchesStatus && matchesService;
+  const filtered = bookings.filter((booking) => {
+    const term = search.trim().toLowerCase();
+    const matchesSearch =
+      !term ||
+      (booking.customer_name ?? "").toLowerCase().includes(term) ||
+      (booking.phone_number ?? "").includes(term) ||
+      (booking.service_id ?? "").toLowerCase().includes(term);
+    const matchesStatus = statusFilter === "all" || booking.status === statusFilter;
+    return matchesSearch && matchesStatus;
   });
 
-  const uniqueServices = Array.from(new Set(bookings.map(booking => booking.service)));
+  const counts = {
+    pending: bookings.filter((b) => b.status === "pending").length,
+    confirmed: bookings.filter((b) => b.status === "confirmed").length,
+    reviews: reviews.filter((r) => !r.approved).length,
+  };
 
-  if (loading) {
+  if (!authorised || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl text-gray-600">جاري التحميل...</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl text-red-500">{error}</div>
+      <div className="grid min-h-[60vh] place-items-center">
+        <p className="text-muted">جاري التحميل...</p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">لوحة التحكم</h1>
-          <button
-            onClick={handleSignOut}
-            className="flex items-center text-gray-600 hover:text-gray-900"
-          >
-            <FaSignOutAlt className="ml-2" />
+    <div className="shell py-12">
+      <header className="mb-10 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-headline">لوحة التحكم</h1>
+          <p className="mt-2 text-sm text-muted">
+            {counts.pending} حجز قيد الانتظار · {counts.reviews} مراجعة بانتظار الموافقة
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Link href="/admin/articles" className="btn-ghost text-sm">
+            <Newspaper size={16} />
+            إدارة المقالات
+          </Link>
+          <button type="button" onClick={handleSignOut} className="btn-ghost text-sm">
+            <LogOut size={16} />
             تسجيل الخروج
           </button>
         </div>
+      </header>
 
-        {/* Bookings Section */}
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
-          <div className="px-4 py-6 sm:px-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <h2 className="text-xl font-semibold text-gray-900">الحجوزات</h2>
-              <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-                <div className="relative flex-1 sm:flex-none">
-                  <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="بحث..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm"
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as any)}
-                    className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm"
-                  >
-                    <option value="all">جميع الحالات</option>
-                    <option value="pending">قيد الانتظار</option>
-                    <option value="confirmed">مؤكد</option>
-                    <option value="cancelled">ملغي</option>
-                  </select>
-                  <select
-                    value={serviceFilter}
-                    onChange={(e) => setServiceFilter(e.target.value)}
-                    className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm"
-                  >
-                    <option value="all">جميع الخدمات</option>
-                    {uniqueServices.map((service) => (
-                      <option key={service} value={service}>
-                        {service}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+      {error && (
+        <div className="mb-8 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+          {error}
+        </div>
+      )}
+
+      {/* Bookings */}
+      <section className="card mb-12 overflow-hidden">
+        <div className="flex flex-col gap-4 border-b border-line p-6 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="text-title">الحجوزات ({filtered.length})</h2>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="relative">
+              <Search
+                size={15}
+                className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-faint"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="بحث بالاسم أو الهاتف..."
+                className="field py-2 pr-9 text-sm"
+                aria-label="بحث في الحجوزات"
+              />
             </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الاسم</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الهاتف</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الخدمة</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">التاريخ</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الوقت</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الحالة</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الإجراءات</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredBookings.map((booking) => (
-                  <tr key={booking.id} className="hover:bg-gray-50 transition-colors duration-150">
-                    <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900">{booking.name}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-600">{booking.phone}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-600">{booking.service}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-600">{booking.date}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-600">{booking.time}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-3 py-1 inline-flex text-base leading-5 font-medium rounded-full ${
-                        booking.status === 'confirmed' ? 'bg-pink-50 text-pink-700 border border-pink-200' :
-                        booking.status === 'cancelled' ? 'bg-red-50 text-red-700 border border-red-200' :
-                        'bg-amber-50 text-amber-700 border border-amber-200'
-                      }`}>
-                        {booking.status === 'confirmed' ? 'مؤكد' :
-                         booking.status === 'cancelled' ? 'ملغي' :
-                         'قيد الانتظار'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {booking.status === 'pending' && (
-                        <div className="flex space-x-2 space-x-reverse">
-                          <button
-                            onClick={() => updateBookingStatus(booking.id, 'confirmed')}
-                            className="text-pink-600 hover:text-pink-900 transition-colors duration-150"
-                            title="تأكيد الحجز"
-                          >
-                            <FaCheck className="w-5 h-5" />
-                          </button>
-                          <button
-                            onClick={() => updateBookingStatus(booking.id, 'cancelled')}
-                            className="text-red-600 hover:text-red-900 transition-colors duration-150"
-                            title="إلغاء الحجز"
-                          >
-                            <FaTimes className="w-5 h-5" />
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as "all" | BookingStatus)}
+              className="field py-2 text-sm"
+              aria-label="تصفية حسب الحالة"
+            >
+              <option value="all">جميع الحالات</option>
+              <option value="pending">قيد الانتظار</option>
+              <option value="confirmed">مؤكد</option>
+              <option value="cancelled">ملغي</option>
+            </select>
           </div>
         </div>
 
-        {/* Reviews Section */}
-        <div className="bg-white rounded-xl shadow-md p-6">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6 text-right">المراجعات</h2>
-          <div className="space-y-6">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[46rem] text-right text-sm">
+            <thead className="bg-raised text-xs uppercase tracking-wide text-muted">
+              <tr>
+                <th scope="col" className="px-5 py-3 font-semibold">الاسم</th>
+                <th scope="col" className="px-5 py-3 font-semibold">الهاتف</th>
+                <th scope="col" className="px-5 py-3 font-semibold">الخدمة</th>
+                <th scope="col" className="px-5 py-3 font-semibold">التاريخ</th>
+                <th scope="col" className="px-5 py-3 font-semibold">الوقت</th>
+                <th scope="col" className="px-5 py-3 font-semibold">الحالة</th>
+                <th scope="col" className="px-5 py-3 font-semibold">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="px-5 py-12 text-center text-muted">
+                    لا توجد حجوزات مطابقة.
+                  </td>
+                </tr>
+              )}
+              {filtered.map((booking) => (
+                <tr key={booking.id} className="transition-colors hover:bg-raised/60">
+                  <td className="px-5 py-4 font-medium">{booking.customer_name}</td>
+                  <td className="px-5 py-4 text-muted" dir="ltr">
+                    {booking.phone_number}
+                  </td>
+                  <td className="px-5 py-4 text-muted">{booking.service_id}</td>
+                  <td className="px-5 py-4 text-muted">{formatDate(booking.booking_date)}</td>
+                  <td className="px-5 py-4 text-muted">{booking.booking_time}</td>
+                  <td className="px-5 py-4">
+                    <span
+                      className={`inline-flex rounded-full border px-3 py-1 text-xs font-medium ${
+                        STATUS_STYLE[booking.status]
+                      }`}
+                    >
+                      {STATUS_LABEL[booking.status]}
+                    </span>
+                  </td>
+                  <td className="px-5 py-4">
+                    {booking.status === "pending" ? (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateBookingStatus(booking.id, "confirmed")}
+                          title="تأكيد الحجز"
+                          aria-label={`تأكيد حجز ${booking.customer_name}`}
+                          className="grid h-8 w-8 place-items-center rounded-full border border-line text-emerald-600 hover:border-emerald-500"
+                        >
+                          <Check size={15} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateBookingStatus(booking.id, "cancelled")}
+                          title="إلغاء الحجز"
+                          aria-label={`إلغاء حجز ${booking.customer_name}`}
+                          className="grid h-8 w-8 place-items-center rounded-full border border-line text-red-600 hover:border-red-500"
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    ) : (
+                      <span className="text-xs text-faint">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Reviews */}
+      <section className="card p-6 sm:p-8">
+        <h2 className="mb-6 text-title">المراجعات ({reviews.length})</h2>
+
+        {reviews.length === 0 ? (
+          <p className="py-8 text-center text-muted">لا توجد مراجعات بعد.</p>
+        ) : (
+          <div className="divide-y divide-line">
             {reviews.map((review) => (
-              <div key={review.id} className="border-b border-gray-200 pb-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <FaUsers className="text-gray-400 ml-2" />
-                    <span className="text-gray-900">{review.name}</span>
+              <article key={review.id} className="py-6 first:pt-0">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="font-semibold">{review.name}</span>
+                    {!review.approved && (
+                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs text-amber-700 dark:bg-amber-950 dark:text-amber-200">
+                        بانتظار الموافقة
+                      </span>
+                    )}
                   </div>
-                  <div className="flex items-center">
-                    {[...Array(5)].map((_, i) => (
-                      <FaStar
+                  <div className="flex items-center gap-0.5" aria-label={`${review.rating} من 5`}>
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Star
                         key={i}
-                        className={`${
-                          i < review.rating ? 'text-yellow-400' : 'text-gray-300'
-                        }`}
+                        size={14}
+                        className={i < review.rating ? "fill-amber-400 text-amber-400" : "text-line"}
                       />
                     ))}
                   </div>
                 </div>
-                <p className="mt-2 text-gray-600 text-right">{review.review}</p>
-                
+
+                <p className="mt-3 text-muted">{review.review}</p>
+                <p className="mt-2 text-xs text-faint">{formatDate(review.created_at)}</p>
+
                 {review.response ? (
-                  <div className="mt-4 bg-gray-50 p-4 rounded-lg">
-                    <div className="flex items-center text-sm text-gray-500 mb-2">
-                      <FaReply className="ml-2" />
-                      رد المشرف
-                    </div>
-                    <p className="text-gray-700 text-right">{review.response}</p>
+                  <div className="mt-4 rounded-xl bg-raised p-4">
+                    <p className="mb-1.5 flex items-center gap-1.5 text-xs text-faint">
+                      <MessageSquare size={13} />
+                      رد المركز
+                    </p>
+                    <p className="text-sm">{review.response}</p>
                   </div>
                 ) : (
                   <div className="mt-4">
+                    <label htmlFor={`response-${review.id}`} className="sr-only">
+                      الرد على مراجعة {review.name}
+                    </label>
                     <textarea
-                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 text-right"
-                      placeholder="اكتب ردك هنا..."
-                      value={reviewResponse[review.id] || ''}
-                      onChange={(e) => setReviewResponse({ ...reviewResponse, [review.id]: e.target.value })}
+                      id={`response-${review.id}`}
+                      rows={2}
+                      value={responses[review.id] ?? ""}
+                      onChange={(e) =>
+                        setResponses((map) => ({ ...map, [review.id]: e.target.value }))
+                      }
+                      placeholder="اكتبي ردك هنا..."
+                      className="field text-sm"
                     />
                     <button
-                      onClick={() => addReviewResponse(review.id)}
-                      className="mt-2 px-4 py-2 bg-pink-600 text-white rounded-md hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-500"
+                      type="button"
+                      onClick={() => submitResponse(review.id)}
+                      className="btn-ghost mt-2 text-xs"
                     >
                       إرسال الرد
                     </button>
                   </div>
                 )}
 
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-sm text-gray-500">
-                    {new Date(review.created_at).toLocaleDateString('ar-SA')}
-                  </span>
+                <div className="mt-4 flex gap-2">
                   <button
-                    onClick={() => deleteReview(review.id)}
-                    className="text-red-600 hover:text-red-900"
+                    type="button"
+                    onClick={() => setReviewApproval(review.id, !review.approved)}
+                    className="btn-ghost text-xs"
                   >
-                    <FaTrash />
+                    {review.approved ? "إخفاء من الموقع" : "الموافقة والنشر"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteReview(review.id)}
+                    aria-label={`حذف مراجعة ${review.name}`}
+                    className="btn-ghost text-xs text-red-600 hover:border-red-500"
+                  >
+                    <Trash2 size={14} />
+                    حذف
                   </button>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
-        </div>
-      </div>
+        )}
+      </section>
     </div>
   );
-} 
+}

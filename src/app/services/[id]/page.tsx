@@ -1,166 +1,183 @@
-import { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { getServices, Service } from "@/lib/services";
-import Navbar from "@/components/navbar";
-import { Button } from "@/components/ui/button";
-import { Calendar, Clock, CreditCard, Star } from "lucide-react";
-import Image from "next/image";
+import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { Check, ChevronLeft, Clock, CreditCard } from "lucide-react";
+import { getServiceById, getServices } from "@/lib/services";
+import JsonLd from "@/components/json-ld";
+import { breadcrumbSchema, serviceSchema } from "@/lib/seo";
 
-interface ServicePageProps {
-  params: {
-    id: string;
-  };
+export const revalidate = 3600;
+
+type Params = Promise<{ id: string }>;
+
+export async function generateStaticParams() {
+  const services = await getServices();
+  return services.map((service) => ({ id: service.id }));
 }
 
-export async function generateMetadata({ params }: ServicePageProps): Promise<Metadata> {
-  const services = await getServices();
-  const service = services.find((s: Service) => s.id === params.id);
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { id } = await params;
+  const service = await getServiceById(id);
 
   if (!service) {
-    return {
-      title: "Service Not Found",
-      description: "The requested service could not be found.",
-    };
+    return { title: "الخدمة غير موجودة", robots: { index: false, follow: true } };
   }
 
   return {
-    title: `${service.title} - Manal Al Jamal Beauty Center`,
+    title: service.title,
     description: service.description,
+    alternates: { canonical: `/services/${service.id}` },
+    openGraph: {
+      title: `${service.title} | مركز منال الجمال`,
+      description: service.description,
+      url: `/services/${service.id}`,
+      type: "website",
+      images: [{ url: service.image_url || "/images/services/cleaning.png" }],
+    },
   };
 }
 
-export default async function ServicePage({ params }: ServicePageProps) {
-  const services = await getServices();
-  const service = services.find((s) => s.id === params.id);
+export default async function ServicePage({ params }: { params: Params }) {
+  const { id } = await params;
+  const service = await getServiceById(id);
 
-  if (!service) {
-    notFound();
-  }
+  if (!service) notFound();
+
+  const features = service.features ?? [];
+  const others = (await getServices()).filter((s) => s.id !== service.id).slice(0, 3);
 
   return (
-    <div className="min-h-screen bg-white">
-      <Navbar />
-      <main className="pt-20">
-        {/* Hero Section */}
-        <section className="relative h-[60vh] w-full">
+    <>
+      <JsonLd
+        data={[
+          serviceSchema(service),
+          breadcrumbSchema([
+            { name: "الرئيسية", path: "/" },
+            { name: "خدماتنا", path: "/services" },
+            { name: service.title, path: `/services/${service.id}` },
+          ]),
+        ]}
+      />
+
+      <div className="shell pt-8">
+        <nav aria-label="مسار التنقل" className="mb-8 flex items-center gap-1.5 text-xs text-faint">
+          <Link href="/" className="hover:text-brand">
+            الرئيسية
+          </Link>
+          <ChevronLeft size={13} aria-hidden />
+          <Link href="/services" className="hover:text-brand">
+            خدماتنا
+          </Link>
+        </nav>
+      </div>
+
+      <article className="shell grid gap-12 pb-12 lg:grid-cols-[1.1fr_1fr] lg:items-start">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-raised lg:sticky lg:top-28">
           <Image
             src={service.image_url || "/images/services/cleaning.png"}
             alt={service.title}
             fill
-            className="object-cover"
             priority
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover"
           />
-          <div className="absolute inset-0 bg-black/50" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center text-white">
-              <h1 className="mb-4 text-4xl font-bold md:text-5xl">
-                {service.title}
-              </h1>
-              <p className="mx-auto max-w-2xl text-lg md:text-xl">
-                {service.description}
-              </p>
+        </div>
+
+        <div>
+          <p className="eyebrow mb-3">{service.category}</p>
+          <h1 className="text-display">{service.title}</h1>
+          <p className="mt-6 text-lede text-muted">{service.description}</p>
+
+          <dl className="mt-8 grid grid-cols-2 gap-4">
+            <div className="card p-5">
+              <dt className="flex items-center gap-1.5 text-xs text-faint">
+                <CreditCard size={13} />
+                السعر
+              </dt>
+              <dd className="mt-1.5 font-display text-2xl font-bold">
+                {service.price}
+                <span className="mr-1 text-sm font-medium text-faint">د.ل</span>
+              </dd>
             </div>
-          </div>
-        </section>
-
-        {/* Service Details */}
-        <section className="container mx-auto px-4 py-16">
-          <div className="grid gap-8 md:grid-cols-3">
-            {/* Main Content */}
-            <div className="md:col-span-2">
-              <div className="prose max-w-none">
-                <h2 className="text-3xl font-bold">About This Service</h2>
-                <p className="text-lg text-gray-600">{service.long_description}</p>
-
-                <h3 className="mt-8 text-2xl font-bold">Features</h3>
-                <ul className="mt-4 space-y-2">
-                  {service.features.map((feature: string, index: number) => (
-                    <li key={index} className="flex items-center text-gray-600">
-                      <Star className="mr-2 h-5 w-5 text-primary" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            <div className="card p-5">
+              <dt className="flex items-center gap-1.5 text-xs text-faint">
+                <Clock size={13} />
+                المدة
+              </dt>
+              <dd className="mt-1.5 font-display text-2xl font-bold">{service.duration}</dd>
             </div>
+          </dl>
 
-            {/* Booking Card */}
-            <div className="rounded-lg border bg-white p-6 shadow-lg">
-              <div className="mb-6">
-                <h3 className="text-2xl font-bold text-primary">
-                  {service.price} ريال
-                </h3>
-                <p className="text-gray-600">per session</p>
-              </div>
-
-              <div className="mb-6 space-y-4">
-                <div className="flex items-center text-gray-600">
-                  <Clock className="mr-2 h-5 w-5 text-primary" />
-                  <span>{service.duration} minutes per session</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <Calendar className="mr-2 h-5 w-5 text-primary" />
-                  <span>Flexible scheduling</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <CreditCard className="mr-2 h-5 w-5 text-primary" />
-                  <span>Secure payment options</span>
-                </div>
-              </div>
-
-              <Link href={`/booking?serviceId=${service.id}`}>
-                <Button
-                  className="w-full"
-                  size="lg"
-                >
-                  Book Now
-                </Button>
-              </Link>
+          {service.long_description && (
+            <div className="mt-10">
+              <h2 className="text-title">عن الجلسة</h2>
+              <p className="mt-4 leading-relaxed text-muted">{service.long_description}</p>
             </div>
-          </div>
-        </section>
+          )}
 
-        {/* Related Services */}
-        <section className="bg-gray-50 py-16">
-          <div className="container mx-auto px-4">
-            <h2 className="mb-8 text-center text-3xl font-bold">
-              Related Services
-            </h2>
-            <div className="grid gap-6 md:grid-cols-3">
-              {services
-                .filter(
-                  (s: Service) =>
-                    s.id !== service.id && s.category === service.category
-                )
-                .slice(0, 3)
-                .map((relatedService: Service) => (
-                  <div
-                    key={relatedService.id}
-                    className="group relative overflow-hidden rounded-lg bg-white shadow-md transition-all hover:shadow-lg"
-                  >
-                    <div className="relative h-48">
-                      <Image
-                        src={relatedService.image_url || "/images/services/cleaning.png"}
-                        alt={relatedService.title}
-                        fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-110"
-                      />
-                    </div>
-                    <div className="p-4">
-                      <h3 className="mb-2 text-xl font-bold">
-                        {relatedService.title}
-                      </h3>
-                      <p className="text-gray-600">
-                        {relatedService.description}
-                      </p>
-                    </div>
-                  </div>
+          {features.length > 0 && (
+            <div className="mt-10">
+              <h2 className="text-title">ماذا تشمل؟</h2>
+              <ul className="mt-4 space-y-3">
+                {features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-3">
+                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-soft">
+                      <Check size={12} className="text-brand-strong" />
+                    </span>
+                    <span className="text-muted">{feature}</span>
+                  </li>
                 ))}
+              </ul>
             </div>
+          )}
+
+          <div className="mt-10 flex flex-wrap gap-3">
+            <Link href={`/booking?service=${service.id}`} className="btn-brand">
+              احجزي هذه الجلسة
+            </Link>
+            <a
+              href="https://wa.me/218924275555"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-ghost"
+            >
+              استفسري عبر واتساب
+            </a>
+          </div>
+        </div>
+      </article>
+
+      {others.length > 0 && (
+        <section className="shell mt-section" aria-labelledby="other-services">
+          <h2 id="other-services" className="mb-8 text-headline">
+            خدمات أخرى
+          </h2>
+          <div className="grid gap-7 sm:grid-cols-3">
+            {others.map((other) => (
+              <Link
+                key={other.id}
+                href={`/services/${other.id}`}
+                className="card-interactive group overflow-hidden"
+              >
+                <div className="relative aspect-[16/10] bg-raised">
+                  <Image
+                    src={other.image_url || "/images/services/cleaning.png"}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 100vw, 33vw"
+                    className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
+                  />
+                </div>
+                <div className="p-5">
+                  <h3 className="text-base font-bold">{other.title}</h3>
+                  <p className="clamp-2 mt-2 text-sm text-muted">{other.description}</p>
+                </div>
+              </Link>
+            ))}
           </div>
         </section>
-      </main>
-    </div>
+      )}
+    </>
   );
-} 
+}

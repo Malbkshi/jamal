@@ -1,80 +1,79 @@
-import type { Metadata } from "next";
-import { Playfair_Display, Lato, Cairo } from 'next/font/google';
-// Remove these imports as we're now using optimized local fonts
-// import "@fontsource/noto-sans-arabic/400.css";
-// import "@fontsource/noto-sans-arabic/700.css";
-// import "@fontsource/almarai/400.css";
-// import "@fontsource/almarai/700.css";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { cairo, ibmPlex } from "@/fonts";
 import { ThemeProvider } from "@/components/theme-provider";
-import Navbar from '@/components/navbar';
-import Footer from '@/components/footer';
-import WhatsAppButton from '@/components/whatsapp-button';
+import SiteHeader from "@/components/site-header";
+import SiteFooter from "@/components/site-footer";
+import FloatingContact from "@/components/floating-contact";
 
-// Initialize the Playfair Display font for headings
-const playfair = Playfair_Display({
-  subsets: ['latin'],
-  display: 'swap',
-  variable: '--font-playfair',
-});
-
-// Initialize the Lato font for body text
-const lato = Lato({
-  subsets: ['latin'],
-  weight: ['300', '400', '700'],
-  display: 'swap',
-  variable: '--font-lato',
-});
-
-const cairo = Cairo({
-  subsets: ['arabic'],
-  display: 'swap',
-  variable: '--font-cairo',
-});
+const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL || "https://manalaljamal.com";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || 'https://manalaljamal.com'),
-  title: "مركز منال الجمال للعناية بالبشرة وإزالة الشعر",
-  description: "مركز متخصص في العناية بالبشرة وإزالة الشعر باستخدام أحدث التقنيات العالمية",
-  // Improve SEO with additional metadata
-  keywords: ["منال الجمال", "العناية بالبشرة", "إزالة الشعر", "ليبيا", "طرابلس", "تجميل"],
-  authors: [{ name: "مركز منال الجمال" }],
-  robots: "index, follow",
-  icons: {
-    icon: '/images/logo.png',
-    apple: '/images/logo.png',
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "مركز منال الجمال — أخبار التجميل والعناية بالبشرة",
+    template: "%s | مركز منال الجمال",
   },
+  description:
+    "مجلة ومركز متخصص في العناية بالبشرة وإزالة الشعر. آخر أخبار مستحضرات التجميل، مراجعات المنتجات، وإرشادات الروتين اليومي للبشرة.",
+  keywords: [
+    "أخبار التجميل",
+    "العناية بالبشرة",
+    "مستحضرات التجميل",
+    "روتين البشرة",
+    "إزالة الشعر",
+    "منال الجمال",
+    "طرابلس",
+    "ليبيا",
+  ],
+  authors: [{ name: "مركز منال الجمال" }],
+  robots: { index: true, follow: true },
+  icons: { icon: "/images/logo.png", apple: "/images/logo.png" },
   openGraph: {
-    title: "مركز منال الجمال للعناية بالبشرة وإزالة الشعر",
-    description: "مركز متخصص في العناية بالبشرة وإزالة الشعر في طرابلس، ليبيا",
-    url: "https://manalaljamal.com",
+    title: "مركز منال الجمال — أخبار التجميل والعناية بالبشرة",
+    description:
+      "آخر أخبار مستحضرات التجميل والعناية بالبشرة، مع خدمات المركز في طرابلس، ليبيا.",
+    url: SITE_URL,
     siteName: "مركز منال الجمال",
     locale: "ar_LY",
     type: "website",
-    images: [
-      {
-        url: '/images/logo.png',
-        width: 512,
-        height: 512,
-        alt: 'مركز منال الجمال'
-      }
-    ],
+    images: [{ url: "/images/logo.png", width: 512, height: 512, alt: "مركز منال الجمال" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "مركز منال الجمال — أخبار التجميل والعناية بالبشرة",
+    description: "آخر أخبار مستحضرات التجميل والعناية بالبشرة.",
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FBF8F6" },
+    { media: "(prefers-color-scheme: dark)", color: "#14110F" },
+  ],
+};
+
+/** Applies the stored theme before first paint so dark mode never flashes. */
+const noFlashTheme = `(function(){try{var t=localStorage.getItem('mj-theme');var d=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`;
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={`${playfair.variable} ${lato.variable} ${cairo.variable} font-lato antialiased`}>
-      <body className="font-lato antialiased">
-        <ThemeProvider attribute="class" defaultTheme="light">
-          <Navbar />
-          {children}
-          <Footer />
-          <WhatsAppButton />
+    <html lang="ar" dir="rtl" className={`${cairo.variable} ${ibmPlex.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: noFlashTheme }} />
+      </head>
+      <body className="min-h-screen bg-bg text-ink">
+        <ThemeProvider defaultTheme="light">
+          <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:right-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-sm focus:text-bg"
+          >
+            تخطَّ إلى المحتوى
+          </a>
+          <SiteHeader />
+          <main id="main">{children}</main>
+          <SiteFooter />
+          <FloatingContact />
         </ThemeProvider>
       </body>
     </html>

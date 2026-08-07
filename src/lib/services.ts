@@ -1,34 +1,44 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabase, getServiceClient } from "./supabase";
+import { services as seedServices, type Service } from "@/data/services";
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+export type { Service };
 
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const TABLE = "services";
 
-export interface Service {
-  id: string;
-  title: string;
-  description: string;
-  long_description: string;
-  price: number;
-  duration: number;
-  category: string;
-  image_url: string;
-  features: string[];
-  created_at: string;
-  updated_at: string;
+/**
+ * Services from Supabase, falling back to the local catalogue whenever the
+ * database is unset, unreachable, or empty — the site must never render an
+ * empty service list.
+ */
+export async function getServices(): Promise<Service[]> {
+  if (supabase) {
+    try {
+      const { data, error } = await supabase.from(TABLE).select("*").order("id");
+      if (error) throw error;
+      if (data && data.length > 0) return data as Service[];
+    } catch (error) {
+      console.error("[services] Supabase read failed, using local catalogue:", error);
+    }
+  }
+  return seedServices;
 }
 
-export async function getServices(): Promise<Service[]> {
-  const { data, error } = await supabase
-    .from('services')
-    .select('*')
-    .order('created_at', { ascending: true });
+export async function getServiceById(id: string): Promise<Service | null> {
+  const all = await getServices();
+  return all.find((service) => service.id === id) ?? null;
+}
 
-  if (error) {
-    console.error('Error fetching services:', error);
-    return [];
+/** Seeds the services table. Server-side only — requires the service role key. */
+export async function insertServices(list: Service[]) {
+  const admin = getServiceClient();
+  if (!admin) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY is required to seed services.");
   }
 
-  return data || [];
-} 
+  const { error: deleteError } = await admin.from(TABLE).delete().neq("id", "");
+  if (deleteError) throw deleteError;
+
+  const { data, error } = await admin.from(TABLE).insert(list).select();
+  if (error) throw error;
+  return data;
+}

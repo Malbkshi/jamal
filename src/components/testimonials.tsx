@@ -1,96 +1,101 @@
 "use client";
 
-import { useState } from 'react';
-import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { ChevronRight, ChevronLeft, Quote } from "lucide-react";
 
 type Testimonial = {
   id: number;
   name: string;
+  role: string;
   quote: string;
-  image: string;
 };
-
-// Placeholder avatar images
-const placeholderAvatars = [
-  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none"%3E%3Ccircle cx="100" cy="100" r="100" fill="%23FFB6C1"%3E%3C/circle%3E%3Ctext x="100" y="110" font-family="Arial" font-size="40" text-anchor="middle" fill="white"%3E1%3C/text%3E%3C/svg%3E',
-  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none"%3E%3Ccircle cx="100" cy="100" r="100" fill="%23FF69B4"%3E%3C/circle%3E%3Ctext x="100" y="110" font-family="Arial" font-size="40" text-anchor="middle" fill="white"%3E2%3C/text%3E%3C/svg%3E',
-  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none"%3E%3Ccircle cx="100" cy="100" r="100" fill="%23FF1493"%3E%3C/circle%3E%3Ctext x="100" y="110" font-family="Arial" font-size="40" text-anchor="middle" fill="white"%3E3%3C/text%3E%3C/svg%3E',
-];
 
 const testimonials: Testimonial[] = [
   {
     id: 1,
-    name: 'مريم أحمد',
-    quote: 'تجربتي في مركز منال الجمال كانت ممتازة. النتائج رائعة والموظفين محترفين ومهتمين جداً.',
-    image: placeholderAvatars[0],
+    name: "مريم أحمد",
+    role: "جلسات تنظيف عميق",
+    quote:
+      "تجربتي في مركز منال الجمال كانت ممتازة. الشرح قبل الجلسة كان واضحاً، والنتيجة ظهرت تدريجياً كما وُصفت لي تماماً دون مبالغة في الوعود.",
   },
   {
     id: 2,
-    name: 'نور الشمري',
-    quote: 'جربت العديد من المراكز لكن مركز منال الجمال من أفضل المراكز من حيث الجودة والاهتمام بالتفاصيل.',
-    image: placeholderAvatars[1],
+    name: "نور الشمري",
+    role: "إزالة الشعر بالليزر",
+    quote:
+      "أكثر ما أعجبني الالتزام بالمواعيد ومتابعة الحالة بين الجلسات. شرحوا لي أن النتيجة تحتاج وقتاً، وهذا ما حدث فعلاً.",
   },
   {
     id: 3,
-    name: 'سارة محمد',
-    quote: 'أنا سعيدة جداً بنتائج جلسات الليزر، فريق العمل متعاون والمركز نظيف ومريح.',
-    image: placeholderAvatars[2],
+    name: "سارة العلي",
+    role: "جلسات Esthemax",
+    quote:
+      "بشرتي حساسة وكنت أتردد كثيراً. بدأنا بجلسة تقييم وحدّدنا المناسب لي خطوة بخطوة، ولم أواجه أي تهيّج بعد الجلسات.",
   },
 ];
 
 export default function Testimonials() {
-  const [activeTestimonial, setActiveTestimonial] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [direction, setDirection] = useState(0);
+
+  const paginate = (delta: number) => {
+    setDirection(delta);
+    setIndex((prev) => (prev + delta + testimonials.length) % testimonials.length);
+  };
+
+  const active = testimonials[index];
 
   return (
-    <section className="py-16 bg-pink-50">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <h2 className="section-heading">آراء عملائنا</h2>
-        
-        <div className="relative mt-12">
-          <div className="overflow-hidden">
-            <motion.div
-              className="flex"
-              animate={{ x: `-${activeTestimonial * 100}%` }}
-              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-            >
-              {testimonials.map((testimonial) => (
-                <div key={testimonial.id} className="w-full flex-shrink-0 px-4">
-                  <div className="bg-white rounded-xl shadow-md p-8 flex flex-col md:flex-row items-center text-center md:text-right">
-                    <div className="md:w-1/4 mb-6 md:mb-0 flex justify-center">
-                      <div className="relative w-24 h-24 rounded-full overflow-hidden border-4 border-pink-200">
-                        <Image 
-                          src={testimonial.image} 
-                          alt={testimonial.name} 
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                    </div>
-                    <div className="md:w-3/4 md:pr-6">
-                      <p className="text-gray-600 text-lg mb-4">{testimonial.quote}</p>
-                      <h4 className="text-pink-600 font-bold">{testimonial.name}</h4>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </motion.div>
-          </div>
-          
-          <div className="flex justify-center mt-8 space-x-2 space-x-reverse">
-            {testimonials.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setActiveTestimonial(index)}
-                className={`w-3 h-3 rounded-full transition-colors duration-200 ${
-                  index === activeTestimonial ? 'bg-pink-500' : 'bg-pink-200'
-                }`}
-                aria-label={`إعرض آراء العميل ${index + 1}`}
-              />
-            ))}
-          </div>
-        </div>
+    <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr] lg:items-end">
+      <div className="card grain relative overflow-hidden p-8 sm:p-12">
+        <Quote className="mb-6 text-brand" size={32} aria-hidden />
+        <AnimatePresence mode="wait" custom={direction}>
+          <motion.blockquote
+            key={active.id}
+            initial={{ opacity: 0, x: direction >= 0 ? 24 : -24 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: direction >= 0 ? -24 : 24 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <p className="text-title font-medium leading-relaxed">{active.quote}</p>
+            <footer className="mt-7 flex items-center gap-3">
+              <span
+                aria-hidden
+                className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-soft font-display font-bold text-brand-strong"
+              >
+                {active.name.charAt(0)}
+              </span>
+              <div>
+                <cite className="block font-semibold not-italic">{active.name}</cite>
+                <span className="text-xs text-faint">{active.role}</span>
+              </div>
+            </footer>
+          </motion.blockquote>
+        </AnimatePresence>
       </div>
-    </section>
+
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          onClick={() => paginate(-1)}
+          aria-label="الرأي السابق"
+          className="grid h-11 w-11 place-items-center rounded-full border border-line text-muted transition-colors hover:border-ink hover:text-ink"
+        >
+          <ChevronRight size={18} />
+        </button>
+        <button
+          type="button"
+          onClick={() => paginate(1)}
+          aria-label="الرأي التالي"
+          className="grid h-11 w-11 place-items-center rounded-full border border-line text-muted transition-colors hover:border-ink hover:text-ink"
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <span className="mr-2 text-sm text-faint" aria-live="polite">
+          {index + 1} / {testimonials.length}
+        </span>
+      </div>
+    </div>
   );
-} 
+}

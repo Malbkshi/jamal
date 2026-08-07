@@ -1,125 +1,124 @@
 "use client";
 
-import { useState } from 'react';
-import { FaStar } from 'react-icons/fa';
-import { supabase } from '@/lib/supabase';
-import { ReviewFormData } from '@/types/review';
+import { useState } from "react";
+import { Star } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 export default function ReviewForm() {
   const [rating, setRating] = useState(0);
-  const [name, setName] = useState('');
-  const [review, setReview] = useState('');
+  const [hovered, setHovered] = useState(0);
+  const [name, setName] = useState("");
+  const [review, setReview] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setError(null);
-    
+
     if (!rating) {
-      setError('الرجاء اختيار تقييم');
+      setError("الرجاء اختيار تقييم");
+      return;
+    }
+    if (!supabase) {
+      setError("خدمة المراجعات غير متاحة حالياً.");
       return;
     }
 
-    const reviewData: ReviewFormData = {
-      name,
-      rating,
-      review,
-    };
+    const { error: insertError } = await supabase
+      .from("reviews")
+      .insert([{ name: name.trim(), rating, review: review.trim() }]);
 
-    try {
-      const { error } = await supabase
-        .from('reviews')
-        .insert([reviewData]);
-
-      if (error) throw error;
-
-      setSubmitted(true);
-      
-      // Reset form after 3 seconds
-      setTimeout(() => {
-        setSubmitted(false);
-        setRating(0);
-        setName('');
-        setReview('');
-      }, 3000);
-    } catch (err) {
-      setError('حدث خطأ أثناء إرسال رأيك. الرجاء المحاولة مرة أخرى.');
-      console.error('Error submitting review:', err);
+    if (insertError) {
+      console.error("Error submitting review:", insertError);
+      setError("حدث خطأ أثناء إرسال رأيك. الرجاء المحاولة مرة أخرى.");
+      return;
     }
+
+    setSubmitted(true);
+    setRating(0);
+    setName("");
+    setReview("");
   };
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {/* Rating Stars */}
-      <div className="flex items-center justify-end space-x-2 space-x-reverse">
-        {[1, 2, 3, 4, 5].map((star) => (
-          <button
-            key={star}
-            type="button"
-            onClick={() => setRating(star)}
-            className="focus:outline-none"
-          >
-            <FaStar
-              className={`text-2xl ${
-                star <= rating ? 'text-yellow-400' : 'text-gray-300'
-              }`}
-            />
-          </button>
-        ))}
+  if (submitted) {
+    return (
+      <div className="rounded-2xl bg-brand-soft p-6 text-center">
+        <p className="font-semibold text-brand-strong">شكراً لك على مشاركة رأيك</p>
+        <p className="mt-2 text-sm text-muted">
+          سيظهر تعليقك بعد مراجعته من فريق المركز.
+        </p>
       </div>
+    );
+  }
 
-      {/* Name Input */}
+  return (
+    <form onSubmit={handleSubmit} className="space-y-5">
+      <fieldset>
+        <legend className="field-label">تقييمك</legend>
+        <div className="flex gap-1" onMouseLeave={() => setHovered(0)}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              onClick={() => setRating(star)}
+              onMouseEnter={() => setHovered(star)}
+              aria-label={`${star} من 5 نجوم`}
+              aria-pressed={rating === star}
+              className="rounded p-0.5"
+            >
+              <Star
+                size={26}
+                className={
+                  star <= (hovered || rating)
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-line"
+                }
+              />
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
       <div>
-        <label htmlFor="name" className="block text-gray-700 font-medium mb-2 text-right">
+        <label htmlFor="review-name" className="field-label">
           اسمك
         </label>
         <input
           type="text"
-          id="name"
+          id="review-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-pink-500 text-right"
-          placeholder="أدخل اسمك"
+          className="field"
+          placeholder="أدخلي اسمك"
           required
         />
       </div>
 
-      {/* Review Text */}
       <div>
-        <label htmlFor="review" className="block text-gray-700 font-medium mb-2 text-right">
+        <label htmlFor="review-text" className="field-label">
           رأيك
         </label>
         <textarea
-          id="review"
+          id="review-text"
+          rows={4}
           value={review}
           onChange={(e) => setReview(e.target.value)}
-          className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:border-pink-500 text-right"
-          rows={4}
+          className="field"
           placeholder="اكتبي رأيك هنا..."
           required
         />
       </div>
 
-      {/* Error Message */}
       {error && (
-        <div className="text-red-500 text-sm text-right">
+        <p role="alert" className="text-sm text-red-600">
           {error}
-        </div>
+        </p>
       )}
 
-      {/* Submit Button */}
-      <div className="text-center">
-        <button
-          type="submit"
-          disabled={submitted}
-          className={`bg-pink-500 text-white px-6 py-2 rounded-full font-medium transition-colors ${
-            submitted ? 'opacity-50 cursor-not-allowed' : 'hover:bg-pink-600'
-          }`}
-        >
-          {submitted ? 'تم إرسال رأيك بنجاح!' : 'إرسال'}
-        </button>
-      </div>
+      <button type="submit" className="btn-brand w-full">
+        إرسال
+      </button>
     </form>
   );
-} 
+}

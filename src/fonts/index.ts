@@ -1,43 +1,23 @@
-import { Almarai } from "next/font/google";
+import { Cairo } from "next/font/google";
 import localFont from "next/font/local";
 
-// Next.js Google font with subset optimization
-export const almarai = Almarai({
-  weight: ["400", "700"],
-  variable: "--font-almarai",
-  subsets: ["arabic"],
-  display: "swap", // Ensures text remains visible during font loading
+/** Display face for headings — geometric, high-contrast Arabic. */
+export const cairo = Cairo({
+  subsets: ["arabic", "latin"],
+  weight: ["600", "700", "900"],
+  variable: "--font-cairo",
+  display: "swap",
 });
 
-// Local custom fonts - IBM Plex Sans Arabic
+/** Body face — IBM Plex Sans Arabic, self-hosted for control over weights. */
 export const ibmPlex = localFont({
   src: [
-    {
-      path: "../../public/Fonts/IBMPlexSansArabic-Light.ttf",
-      weight: "300",
-      style: "normal",
-    },
-    {
-      path: "../../public/Fonts/IBMPlexSansArabic-Regular.ttf",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "../../public/Fonts/IBMPlexSansArabic-Medium.ttf",
-      weight: "500",
-      style: "normal",
-    },
-    {
-      path: "../../public/Fonts/IBMPlexSansArabic-SemiBold.ttf",
-      weight: "600",
-      style: "normal",
-    },
-    {
-      path: "../../public/Fonts/IBMPlexSansArabic-Bold.ttf",
-      weight: "700", 
-      style: "normal",
-    },
+    { path: "../../public/Fonts/IBMPlexSansArabic-Light.ttf", weight: "300", style: "normal" },
+    { path: "../../public/Fonts/IBMPlexSansArabic-Regular.ttf", weight: "400", style: "normal" },
+    { path: "../../public/Fonts/IBMPlexSansArabic-Medium.ttf", weight: "500", style: "normal" },
+    { path: "../../public/Fonts/IBMPlexSansArabic-SemiBold.ttf", weight: "600", style: "normal" },
+    { path: "../../public/Fonts/IBMPlexSansArabic-Bold.ttf", weight: "700", style: "normal" },
   ],
   variable: "--font-ibm-plex",
   display: "swap",
-}); 
+});

@@ -1,58 +1,104 @@
-# مركز منال الجمال للعناية بالبشرة وإزالة الشعر
+# مركز منال الجمال — Beauty Journal
 
-مركز متخصص في العناية بالبشرة وإزالة الشعر بأحدث التقنيات العالمية
+مجلة أخبار التجميل والعناية بالبشرة، مع موقع مركز منال الجمال في طرابلس، ليبيا.
 
-## Features
+A bilingual-ready (currently Arabic RTL) news magazine and clinic site built with
+Next.js 15, TypeScript and Tailwind CSS.
 
-- Full Arabic RTL (right-to-left) layout support
-- Elegant UI with a pink and white color scheme
-- Responsive design for all devices
-- Online booking system
-- Service catalog with detailed descriptions
-- Contact form with WhatsApp integration
-- Google Maps location integration
-- Testimonials section
-
-## Technologies Used
-
-- Next.js
-- TypeScript
-- Tailwind CSS
-- Framer Motion for animations
-- React Icons
-
-## Running the Project
+## Getting started
 
 ```bash
-# Install dependencies
 npm install
-
-# Run the development server
+cp .env.example .env.local   # then fill in your Supabase keys
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) to view the website.
+Open <http://localhost:3000>.
 
-## Pages
+The site runs **without** Supabase configured — it falls back to the seed
+content in `src/data/`, so `npm run build` and local development always work.
 
-- Home
-- Services
-- Service Details
-- About
-- Contact
-- Booking
+## Environment variables
 
-## Learn More
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | for live data | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | for live data | Public anon key (safe in the browser) |
+| `SUPABASE_SERVICE_ROLE_KEY` | seeding only | **Server-side only.** Bypasses row level security |
+| `NEXT_PUBLIC_BASE_URL` | production | Canonical origin, e.g. `https://manalaljamal.com` |
 
-To learn more about Next.js, take a look at the following resources:
+`NEXT_PUBLIC_BASE_URL` drives canonical URLs, the sitemap, RSS and structured
+data — set it in production or those will point at the default domain.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Database setup
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Run the migrations in `supabase/migrations/` in filename order (Supabase CLI, or
+paste into the SQL editor). Then seed the articles:
 
-## Deploy on Vercel
+```bash
+npm run seed:articles
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+To grant someone access to `/admin`, create the user in Supabase Auth and add a
+row to `admin_users`:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```sql
+INSERT INTO public.admin_users (user_id, role)
+VALUES ('<auth-user-uuid>', 'admin');
+```
+
+Access control lives in row level security, not in the UI — a signed-out visitor
+cannot read bookings even by calling the API directly.
+
+## Structure
+
+```
+src/
+  app/
+    news/                 magazine index, article pages, category pages, RSS
+    admin/                dashboard + article editor (noindex)
+    services/, booking/, about/, contact/, esthemax/
+    sitemap.ts, robots.ts
+  components/             shared UI; article-card, article-body, site chrome
+  data/                   seed articles + service catalogue (offline fallback)
+  lib/                    supabase clients, article/service queries, SEO helpers
+supabase/migrations/      schema + row level security
+```
+
+## Publishing articles
+
+1. Sign in at `/admin/login`.
+2. Go to **إدارة المقالات** → **مقال جديد**.
+3. Write the body in simplified Markdown: `##` headings, `-` lists, `>` quotes,
+   `**bold**`, `[text](url)`.
+4. A future publish date keeps the article hidden until then.
+
+Article pages are statically generated and revalidate every 10 minutes, so new
+posts appear without a redeploy.
+
+## SEO
+
+Built in: per-page canonical URLs and metadata, OpenGraph/Twitter cards,
+JSON-LD (`NewsArticle`, `BeautySalon`, `WebSite`, `BreadcrumbList`, `ItemList`,
+`FAQPage`), a dynamic `sitemap.xml` covering every article and service, an RSS
+feed at `/news/rss.xml`, and `robots.txt` excluding `/admin`.
+
+After deploying, submit the sitemap in
+[Google Search Console](https://search.google.com/search-console).
+
+## Commands
+
+```bash
+npm run dev            # development server
+npm run build          # production build
+npm run typecheck      # tsc --noEmit
+npm run lint           # eslint
+npm run seed:articles  # seed Supabase from src/data/articles.ts
+```
+
+## Notes
+
+- Seed articles are editorial placeholder copy, not sourced reporting. Replace
+  them with your own before launch.
+- Design tokens live in `src/app/globals.css` (`--c-*` variables) and
+  `tailwind.config.ts`. Both light and dark themes read from the same scale.

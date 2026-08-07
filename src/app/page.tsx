@@ -1,192 +1,258 @@
-import Navbar from '@/components/navbar';
-import ServiceCard from '@/components/service-card';
-import Testimonials from '@/components/testimonials';
-import { services } from '@/data/services';
-import Link from 'next/link';
-import Image from 'next/image';
-import { FaWhatsapp, FaArrowLeft } from 'react-icons/fa';
-import ServicesSection from '@/components/services-section';
-import AboutSection from '@/components/about-section';
-import ContactSection from '@/components/contact-section';
-import Footer from '@/components/footer';
+import type { Metadata } from "next";
+import Link from "next/link";
+import Image from "next/image";
+import { ArrowLeft, Sparkles } from "lucide-react";
+import { getArticles } from "@/lib/articles";
+import { services } from "@/data/services";
+import ArticleCard from "@/components/article-card";
+import ServiceCard from "@/components/service-card";
+import Testimonials from "@/components/testimonials";
+import JsonLd from "@/components/json-ld";
+import { faqSchema, organizationSchema, websiteSchema } from "@/lib/seo";
 
-// Placeholder image
-const aboutImage = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" fill="none"%3E%3Crect width="800" height="600" fill="%23FFB6C1"%3E%3C/rect%3E%3Ctext x="400" y="300" font-family="Arial" font-size="40" text-anchor="middle" fill="white"%3EAbout Clinic%3C/text%3E%3C/svg%3E';
+export const revalidate = 600;
 
-export default function Home() {
+export const metadata: Metadata = {
+  title: "مركز منال الجمال — أخبار التجميل والعناية بالبشرة",
+  description:
+    "مجلة ومركز متخصص في العناية بالبشرة وإزالة الشعر في طرابلس. آخر أخبار مستحضرات التجميل، مراجعات المنتجات، وحجز المواعيد أونلاين.",
+  alternates: { canonical: "/" },
+};
+
+const FAQ = [
+  {
+    question: "ما الخدمات التي يقدّمها مركز منال الجمال؟",
+    answer:
+      "يقدّم المركز خدمات العناية بالبشرة والتنظيف العميق، إزالة الشعر بالليزر، علاجات البلازما، جلسات مكافحة الشيخوخة، وجلسات Esthemax المهنية.",
+  },
+  {
+    question: "كيف يمكنني حجز موعد؟",
+    answer:
+      "يمكنك الحجز مباشرة عبر صفحة الحجز في الموقع باختيار الخدمة والتاريخ والوقت، أو التواصل عبر واتساب على الرقم ‎+218924275555.",
+  },
+  {
+    question: "أين يقع المركز؟",
+    answer: "يقع مركز منال الجمال في مدينة طرابلس، ليبيا، ويمكن الوصول إليه عبر خرائط جوجل من صفحة اتصلي بنا.",
+  },
+  {
+    question: "كم جلسة أحتاج لإزالة الشعر بالليزر؟",
+    answer:
+      "يختلف العدد بحسب المنطقة ونوع الشعر ودورة نموه، ويُحدَّد بدقة بعد جلسة تقييم في المركز. تظهر النتائج تدريجياً عبر عدة جلسات متباعدة.",
+  },
+];
+
+export default async function HomePage() {
+  const latest = await getArticles({ limit: 4 });
+  const [lead, ...rest] = latest;
+  const featuredServices = services.slice(0, 6);
+
   return (
-    <main className="min-h-screen">
-      <Navbar />
-      
-      {/* Hero Section */}
-      <div className="relative isolate overflow-hidden bg-gradient-to-b from-pink-100/20">
-        <div className="mx-auto max-w-7xl pb-24 pt-10 sm:pb-32 lg:grid lg:grid-cols-2 lg:gap-x-8 lg:px-8 lg:py-40">
-          <div className="px-6 lg:px-0 lg:pt-4">
-            <div className="mx-auto max-w-2xl">
-              <div className="max-w-lg">
-                <h1 className="mt-10 text-4xl font-bold tracking-tight text-gray-900 sm:text-6xl font-ibm">
-                  مركز منال الجمال
-                </h1>
-                <p className="mt-6 text-lg leading-8 text-gray-600 font-ibm">
-                  نقدم خدمات تجميل متكاملة بأحدث التقنيات وأعلى جودة
-                </p>
-                <div className="mt-10 flex items-center gap-x-6">
-                  <Link
-                    href="/booking"
-                    className="rounded-md bg-pink-600 px-3.5 py-2.5 text-lg font-semibold text-white shadow-sm hover:bg-pink-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pink-600 font-ibm"
-                  >
-                    احجزي موعدك الآن
-                  </Link>
-                  <Link
-                    href="/services"
-                    className="text-lg font-semibold leading-6 text-gray-900 font-ibm"
-                  >
-                    تعرفي على خدماتنا <span aria-hidden="true">→</span>
-                  </Link>
+    <>
+      <JsonLd data={[organizationSchema(), websiteSchema(), faqSchema(FAQ)]} />
+
+      {/* Hero */}
+      <section className="grain relative overflow-hidden border-b border-line">
+        <div className="shell relative py-16 md:py-24">
+          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_1fr]">
+            <div className="animate-fade-up">
+              <span className="mb-6 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-xs font-semibold text-muted">
+                <Sparkles size={13} className="text-brand" />
+                مجلة ومركز متخصص — طرابلس، ليبيا
+              </span>
+
+              <h1 className="text-display-lg">
+                علمٌ في العناية،
+                <span className="block text-brand">وهدوءٌ في النتيجة.</span>
+              </h1>
+
+              <p className="mt-7 max-w-xl text-lede text-muted">
+                أخبار مستحضرات التجميل ومراجعات المنتجات وإرشادات العناية بالبشرة — إلى جانب
+                جلسات مهنية داخل المركز بأحدث التقنيات.
+              </p>
+
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Link href="/news" className="btn-primary">
+                  اقرئي آخر الأخبار
+                  <ArrowLeft size={16} />
+                </Link>
+                <Link href="/booking" className="btn-ghost">
+                  احجزي موعدك
+                </Link>
+              </div>
+
+              <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-8">
+                <div>
+                  <dt className="text-xs text-faint">أقسام المجلة</dt>
+                  <dd className="mt-1 font-display text-2xl font-bold">6</dd>
                 </div>
+                <div>
+                  <dt className="text-xs text-faint">خدمات المركز</dt>
+                  <dd className="mt-1 font-display text-2xl font-bold">{services.length}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-faint">الحجز أونلاين</dt>
+                  <dd className="mt-1 font-display text-2xl font-bold">24/7</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div className="relative">
+              <div className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-raised shadow-lift">
+                <Image
+                  src="/images/hero/hero1.png"
+                  alt="جلسة عناية بالبشرة في مركز منال الجمال"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 45vw"
+                  className="object-cover"
+                />
+              </div>
+              <div className="absolute -bottom-6 right-6 hidden w-52 rounded-2xl border border-line bg-surface p-5 shadow-lift sm:block">
+                <p className="text-xs text-faint">جلسة تقييم</p>
+                <p className="mt-1 font-display text-lg font-bold leading-snug">
+                  نحدّد نوع بشرتك أولاً
+                </p>
+                <Link href="/booking" className="mt-3 inline-flex text-sm font-semibold text-brand">
+                  ابدئي الآن ←
+                </Link>
               </div>
             </div>
           </div>
-          <div className="mt-10 lg:mt-0 flex items-center justify-center">
-            <div className="relative w-full max-w-2xl aspect-[4/3] bg-white rounded-xl shadow-lg overflow-hidden">
-              <Image
-                src="/images/hero/hero1.png"
-                alt="مركز منال الجمال"
-                fill
-                className="object-cover"
-                priority
-                quality={100}
-                sizes="(max-width: 768px) 100vw, 768px"
-              />
+        </div>
+      </section>
+
+      {/* Latest from the magazine */}
+      <section className="shell py-section" aria-labelledby="latest-heading">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="eyebrow mb-3">من المجلة</p>
+            <h2 id="latest-heading" className="text-headline">
+              أحدث أخبار التجميل والعناية
+            </h2>
+          </div>
+          <Link href="/news" className="btn-ghost text-sm">
+            كل الأخبار
+            <ArrowLeft size={15} />
+          </Link>
+        </div>
+
+        {lead && (
+          <div className="grid gap-7 lg:grid-cols-[1.4fr_1fr]">
+            <ArticleCard article={lead} variant="feature" as="h3" />
+            <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-1">
+              {rest.slice(0, 2).map((article) => (
+                <ArticleCard key={article.slug} article={article} variant="compact" as="h3" />
+              ))}
             </div>
           </div>
-        </div>
-      </div>
-      
-      {/* Services Section */}
-      <section className="py-16 bg-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="section-heading">خدماتنا</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-8">
-            {services.slice(0, 6).map((service) => (
+        )}
+      </section>
+
+      {/* Services */}
+      <section className="border-y border-line bg-surface py-section" aria-labelledby="services-heading">
+        <div className="shell">
+          <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <p className="eyebrow mb-3">داخل المركز</p>
+              <h2 id="services-heading" className="text-headline">
+                خدماتنا
+              </h2>
+              <p className="mt-4 max-w-xl text-muted">
+                جلسات مهنية بإشراف متخصصات، بدءاً من التقييم وحتى المتابعة بعد الجلسة.
+              </p>
+            </div>
+            <Link href="/services" className="btn-ghost text-sm">
+              كل الخدمات
+              <ArrowLeft size={15} />
+            </Link>
+          </div>
+
+          <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3">
+            {featuredServices.map((service) => (
               <ServiceCard
                 key={service.id}
                 id={service.id}
                 title={service.title}
                 description={service.description}
                 image_url={service.image_url}
+                price={service.price}
                 href={`/services/${service.id}`}
               />
             ))}
           </div>
-          <div className="text-center mt-12">
-            <Link 
-              href="/services" 
-              className="inline-flex items-center btn-primary"
-            >
-              <span>عرض جميع الخدمات</span>
-              <FaArrowLeft className="mr-2" />
-            </Link>
-          </div>
         </div>
       </section>
-      
-      {/* Esthemax Section */}
-      <section className="py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center">
-            <h2 className="text-3xl font-bold text-pink-600 mb-8 text-center">منتجات esthemax</h2>
-            <div className="relative w-full max-w-2xl aspect-[4/3] mb-8 bg-white rounded-xl shadow-lg overflow-hidden">
-              <Image
-                src="/images/services/esthemax.png"
-                alt="منتجات esthemax"
-                fill
-                className="object-contain bg-white"
-                priority
-                quality={90}
-                sizes="(max-width: 768px) 100vw, 768px"
-              />
-            </div>
-            <p className="text-gray-700 text-center max-w-2xl mb-8">
-              نقدم مجموعة متكاملة من منتجات esthemax عالية الجودة للعناية بالبشرة، 
-              مصممة خصيصاً لتلبية احتياجات بشرتك وإبراز جمالك الطبيعي.
-            </p>
-            <Link 
-              href="/esthemax" 
-              className="inline-flex items-center btn-primary"
-            >
-              <span>اكتشفي منتجات esthemax </span>
-              <FaArrowLeft className="mr-2" />
-            </Link>
-          </div>
-        </div>
-      </section>
-      
-      {/* About Section */}
-      <section className="py-16 bg-pink-50">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-            <div>
-              <h2 className="text-3xl font-bold text-pink-600 mb-4 text-right">عن مركز منال الجمال</h2>
-              <p className="text-gray-700 mb-4 text-right">
-                مركز منال الجمال هو مركز متخصص في مجال العناية بالبشرة وإزالة الشعر بالليزر، 
-                حيث نقدم خدمات عالية الجودة بأحدث التقنيات العالمية على يد خبراء متخصصين.
-              </p>
-              <p className="text-gray-700 mb-6 text-right">
-                نحن نؤمن بأن كل امرأة تستحق أن تشعر بالثقة والجمال، 
-                لذلك نسعى دائمًا لتقديم أفضل الخدمات المتميزة التي تلبي احتياجاتك وتطلعاتك.
-              </p>
-              <div className="text-right">
-                <Link 
-                  href="/about" 
-                  className="inline-flex items-center btn-primary"
-                >
-                  <span>المزيد عن المركز</span>
-                  <FaArrowLeft className="mr-2" />
-                </Link>
-              </div>
-            </div>
-            <div className="relative h-80 md:h-96 rounded-xl overflow-hidden">
-              <Image
-                src={aboutImage}
-                alt="مركز منال الجمال"
-                fill
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-      
+
       {/* Testimonials */}
-      <Testimonials />
-      
-      {/* Booking Section */}
-      <section className="py-16 bg-gradient-to-r from-pink-500 to-pink-600 text-white">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-bold mb-6">احجزي موعدك الآن</h2>
-          <p className="text-white/80 text-lg mb-8 max-w-2xl mx-auto">
-            استمتعي بتجربة فريدة من نوعها مع مركز منال الجمال واحصلي على أفضل خدمات العناية بالبشرة وإزالة الشعر.
+      <section className="shell py-section" aria-labelledby="testimonials-heading">
+        <div className="mb-10">
+          <p className="eyebrow mb-3">آراء العميلات</p>
+          <h2 id="testimonials-heading" className="text-headline">
+            ماذا يقلن عنّا
+          </h2>
+        </div>
+        <Testimonials />
+      </section>
+
+      {/* FAQ — mirrors the FAQPage structured data above. */}
+      <section className="border-t border-line bg-surface py-section" aria-labelledby="faq-heading">
+        <div className="shell grid gap-12 lg:grid-cols-[1fr_1.3fr]">
+          <div>
+            <p className="eyebrow mb-3">أسئلة شائعة</p>
+            <h2 id="faq-heading" className="text-headline">
+              قبل أن تحجزي
+            </h2>
+            <p className="mt-5 text-muted">
+              لم تجدي إجابتك؟ تواصلي معنا مباشرة عبر واتساب وسنردّ عليك.
+            </p>
+            <Link href="/contact" className="btn-ghost mt-6 text-sm">
+              اتصلي بنا
+            </Link>
+          </div>
+
+          <div className="divide-y divide-line">
+            {FAQ.map((item) => (
+              <details key={item.question} className="group py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-display text-base font-bold">
+                  {item.question}
+                  <span className="shrink-0 text-brand transition-transform duration-300 group-open:rotate-45">
+                    +
+                  </span>
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-muted">{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Closing CTA */}
+      <section className="shell py-section">
+        <div className="grain relative overflow-hidden rounded-3xl bg-ink px-8 py-16 text-center sm:px-16">
+          <h2 className="mx-auto max-w-2xl text-headline !text-bg">
+            ابدئي بجلسة تقييم، لا بمنتج جديد.
+          </h2>
+          <p className="mx-auto mt-5 max-w-lg text-bg/70">
+            نحدّد نوع بشرتك واحتياجها الفعلي، ثم نبني الروتين والجلسات على هذا الأساس.
           </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-4">
-            <Link 
-              href="/booking" 
-              className="px-6 py-3 bg-white text-pink-600 rounded-full font-medium hover:bg-pink-50 transition-colors"
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/booking"
+              className="btn rounded-full bg-bg px-7 py-3.5 text-ink hover:-translate-y-0.5"
             >
               احجزي موعدك
             </Link>
-            <a 
-              href="https://wa.me/218924275555" 
-              target="_blank" 
+            <a
+              href="https://wa.me/218924275555"
+              target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center px-6 py-3 bg-green-500 text-white rounded-full font-medium hover:bg-green-600 transition-colors"
+              className="btn rounded-full border border-bg/25 px-7 py-3.5 text-bg hover:bg-bg/10"
             >
-              <FaWhatsapp className="ml-2" size={20} />
-              <span>تواصلي معنا عبر واتساب</span>
+              تواصلي عبر واتساب
             </a>
           </div>
         </div>
       </section>
-    </main>
+    </>
   );
 }

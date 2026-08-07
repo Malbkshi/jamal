@@ -1,74 +1,36 @@
-import { createClient } from '@supabase/supabase-js';
-import { Service } from '@/data/services';
+import { createClient, SupabaseClient } from "@supabase/supabase-js";
 
-if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
-  throw new Error('Missing env.NEXT_PUBLIC_SUPABASE_URL');
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+export const isSupabaseConfigured = Boolean(url && anonKey);
+
+/**
+ * Public client. Null when the environment is not configured, so pages can
+ * fall back to local seed data instead of crashing the build.
+ */
+export const supabase: SupabaseClient | null = isSupabaseConfigured
+  ? createClient(url!, anonKey!)
+  : null;
+
+/**
+ * Service-role client — server only. Never import this into a client
+ * component: the key bypasses row level security.
+ */
+export function getServiceClient(): SupabaseClient | null {
+  if (!url || !serviceKey) return null;
+  return createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
 }
 
-// Create admin client for setup operations
-export const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false
-    }
+/** Guarded accessor for code paths that genuinely need a client. */
+export function requireSupabase(): SupabaseClient {
+  if (!supabase) {
+    throw new Error(
+      "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local",
+    );
   }
-);
-
-// Create regular client for normal operations
-export const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-);
-
-export async function insertServices(services: Service[]) {
-  try {
-    // First, delete all existing services
-    const { error: deleteError } = await supabaseAdmin
-      .from('services')
-      .delete()
-      .neq('id', 'dummy');
-
-    if (deleteError) {
-      console.error('Error deleting existing services:', deleteError);
-      throw deleteError;
-    }
-
-    // Then insert the new services
-    const { data, error } = await supabaseAdmin
-      .from('services')
-      .insert(services)
-      .select();
-
-    if (error) {
-      console.error('Error inserting services:', error);
-      throw error;
-    }
-
-    return data;
-  } catch (error) {
-    console.error('Error in insertServices:', error);
-    throw error;
-  }
+  return supabase;
 }
-
-export async function getServices() {
-  try {
-    const { data, error } = await supabase
-      .from('services')
-      .select('*')
-      .order('id');
-
-    if (error) {
-      console.error('Error fetching services:', error);
-      throw error;
-    }
-
-    return data;
-  } catch (error) {
-    console.error('Error in getServices:', error);
-    throw error;
-  }
-} 

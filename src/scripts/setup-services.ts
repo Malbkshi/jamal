@@ -1,7 +1,7 @@
 import { config } from 'dotenv';
 import { resolve } from 'path';
 import { services } from '@/data/services';
-import { insertServices } from '@/lib/supabase';
+import { insertServices } from '@/lib/services';
 
 // Load environment variables from .env.local
 config({ path: resolve(process.cwd(), '.env.local') });

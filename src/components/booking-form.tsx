@@ -1,40 +1,43 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Calendar, Clock, User, Phone, Mail, MessageSquare, Plus, Trash2, Search } from "lucide-react";
-import { createClient } from "@supabase/supabase-js";
-import { Service } from "@/lib/services";
-import { supabase } from '@/lib/supabase';
-import { FaCalendarAlt, FaClock, FaUser, FaPhone, FaEnvelope } from 'react-icons/fa';
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Calendar, Clock, Mail, MessageSquare, Phone, Search, Trash2, User } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import type { Service } from "@/data/services";
+import { services as seedServices } from "@/data/services";
 
-interface BookingFormProps {
-  serviceId?: string;
+const TIME_SLOTS = [
+  "10:00 صباحاً", "10:30 صباحاً", "11:00 صباحاً", "11:30 صباحاً",
+  "12:00 مساءً", "12:30 مساءً", "01:00 مساءً", "01:30 مساءً",
+  "02:00 مساءً", "02:30 مساءً", "03:00 مساءً", "03:30 مساءً",
+  "04:00 مساءً", "04:30 مساءً", "05:00 مساءً", "05:30 مساءً",
+];
+
+/** Local calendar date as YYYY-MM-DD — toISOString() would shift the day. */
+function localDate(offsetDays = 0): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-interface SelectedService {
-  id: string;
-  title: string;
-  price: number;
-  duration: number;
+function toAmPm(arabicTime: string): string {
+  const match = arabicTime.match(/(\d+):(\d+)\s+(صباحاً|مساءً)/);
+  if (!match) throw new Error("صيغة الوقت غير صحيحة");
+
+  const [, hours, minutes, period] = match;
+  let hoursNum = parseInt(hours, 10);
+  if (period === "مساءً" && hoursNum !== 12) hoursNum += 12;
+  if (period === "صباحاً" && hoursNum === 12) hoursNum = 0;
+
+  return `${String(hoursNum).padStart(2, "0")}:${minutes}`;
 }
 
-interface BookingFormData {
-  name: string;
-  phone: string;
-  email: string;
-  date: string;
-  time: string;
-  services: string[];
-  notes: string;
-}
-
-export default function BookingForm({ serviceId }: BookingFormProps) {
-  const [services, setServices] = useState<Service[]>([]);
-  const [selectedServices, setSelectedServices] = useState<Service[]>([]);
-  const [selectedService, setSelectedService] = useState("");
-  const [selectedDate, setSelectedDate] = useState("");
-  const [selectedTime, setSelectedTime] = useState("");
+export default function BookingForm({ serviceId }: { serviceId?: string }) {
+  const [services, setServices] = useState<Service[]>(seedServices);
+  const [selected, setSelected] = useState<Service[]>([]);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -44,205 +47,80 @@ export default function BookingForm({ serviceId }: BookingFormProps) {
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    const fetchServices = async () => {
-      const { data, error } = await supabase.from("services").select("*");
-      if (error) {
-        console.error("Error fetching services:", error);
-        return;
-      }
-      setServices(data || []);
+    let cancelled = false;
+    (async () => {
+      if (!supabase) return;
+      const { data, error: readError } = await supabase.from("services").select("*").order("id");
+      if (cancelled || readError || !data || data.length === 0) return;
+      setServices(data as Service[]);
+    })();
+    return () => {
+      cancelled = true;
     };
-    fetchServices();
   }, []);
 
-  // Time slots in Arabic format
-  const timeSlots = [
-    "10:00 صباحاً", "10:30 صباحاً", "11:00 صباحاً", "11:30 صباحاً",
-    "12:00 مساءً", "12:30 مساءً", "01:00 مساءً", "01:30 مساءً",
-    "02:00 مساءً", "02:30 مساءً", "03:00 مساءً", "03:30 مساءً",
-    "04:00 مساءً", "04:30 مساءً", "05:00 مساءً", "05:30 مساءً",
-  ];
+  // Preselect the service the visitor arrived from.
+  useEffect(() => {
+    if (!serviceId) return;
+    const match = services.find((s) => s.id === serviceId);
+    if (match) setSelected((current) => (current.length ? current : [match]));
+  }, [serviceId, services]);
 
-  // Get tomorrow's date for the min date attribute
-  const tomorrow = new Date();
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  const tomorrowStr = tomorrow.toISOString().split("T")[0];
-
-  // Get date 3 months from now for the max date attribute
-  const threeMonthsLater = new Date();
-  threeMonthsLater.setMonth(threeMonthsLater.getMonth() + 3);
-  const threeMonthsLaterStr = threeMonthsLater.toISOString().split("T")[0];
-
-  // Convert Arabic time to AM/PM format
-  const convertArabicTimeToAMPM = (arabicTime: string): string => {
-    const timeMatch = arabicTime.match(/(\d+):(\d+)\s+(صباحاً|مساءً)/);
-    if (!timeMatch) {
-      throw new Error("صيغة الوقت غير صحيحة");
-    }
-
-    let [_, hours, minutes, period] = timeMatch;
-    let hoursNum = parseInt(hours);
-    
-    if (period === "مساءً" && hoursNum !== 12) {
-      hoursNum += 12;
-    } else if (period === "صباحاً" && hoursNum === 12) {
-      hoursNum = 0;
-    }
-    
-    return `${hoursNum.toString().padStart(2, "0")}:${minutes} ${period === "صباحاً" ? "AM" : "PM"}`;
+  const addService = (id: string) => {
+    const service = services.find((s) => s.id === id);
+    if (service && !selected.some((s) => s.id === id)) setSelected([...selected, service]);
   };
 
-  // Convert AM/PM time to Arabic format
-  const convertAMPMToArabicTime = (ampmTime: string): string => {
-    const timeMatch = ampmTime.match(/(\d+):(\d+)\s+(AM|PM)/);
-    if (!timeMatch) {
-      throw new Error("Invalid time format");
-    }
+  const removeService = (id: string) => setSelected(selected.filter((s) => s.id !== id));
 
-    let [_, hours, minutes, period] = timeMatch;
-    let hoursNum = parseInt(hours);
-    
-    if (period === "PM" && hoursNum !== 12) {
-      hoursNum -= 12;
-    } else if (period === "AM" && hoursNum === 0) {
-      hoursNum = 12;
-    }
-    
-    return `${hoursNum}:${minutes} ${period === "AM" ? "صباحاً" : "مساءً"}`;
-  };
+  const total = selected.reduce((sum, service) => sum + Number(service.price || 0), 0);
 
-  const handleAddService = (serviceId: string) => {
-    const service = services.find(s => s.id === serviceId);
-    if (service && !selectedServices.find(s => s.id === serviceId)) {
-      setSelectedServices([...selectedServices, service]);
-    }
-  };
-
-  const handleRemoveService = (serviceId: string) => {
-    setSelectedServices(selectedServices.filter(s => s.id !== serviceId));
-  };
-
-  const calculateTotalDuration = () => {
-    return selectedServices.reduce((total, service) => total + service.duration, 0);
-  };
-
-  const calculateTotalPrice = () => {
-    return selectedServices.reduce((total, service) => total + service.price, 0);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     setError(null);
+
+    if (!supabase) {
+      setError("خدمة الحجز غير متاحة حالياً. تواصلي معنا عبر واتساب.");
+      return;
+    }
+    if (selected.length === 0) {
+      setError("الرجاء اختيار خدمة واحدة على الأقل");
+      return;
+    }
+    if (!name.trim()) return setError("الرجاء إدخال الاسم");
+    if (!phone.trim()) return setError("الرجاء إدخال رقم الهاتف");
+    if (!date) return setError("الرجاء اختيار التاريخ");
+    if (!time) return setError("الرجاء اختيار الوقت");
+
     setLoading(true);
-
     try {
-      if (selectedServices.length === 0) {
-        throw new Error("الرجاء اختيار خدمة واحدة على الأقل");
-      }
+      const bookingTime = toAmPm(time);
+      const rows = selected.map((service) => ({
+        service_id: service.id,
+        customer_name: name.trim(),
+        phone_number: phone.trim(),
+        email: email.trim() || null,
+        booking_date: date,
+        booking_time: bookingTime,
+        notes: notes.trim() || null,
+        status: "pending",
+      }));
 
-      // Convert Arabic time to AM/PM format for database
-      const timeInAMPM = convertArabicTimeToAMPM(selectedTime);
-
-      // Format date for Supabase (YYYY-MM-DD)
-      const formattedDate = selectedDate.split('T')[0];
-
-      // Validate required fields
-      if (!name.trim()) {
-        throw new Error("الرجاء إدخال الاسم");
-      }
-      if (!phone.trim()) {
-        throw new Error("الرجاء إدخال رقم الهاتف");
-      }
-      if (!formattedDate) {
-        throw new Error("الرجاء اختيار التاريخ");
-      }
-      if (!timeInAMPM) {
-        throw new Error("الرجاء اختيار الوقت");
-      }
-
-      console.log("Submitting bookings with data:", {
-        services: selectedServices,
-        date: formattedDate,
-        time: timeInAMPM,
-        customer: {
-          name,
-          phone,
-          email,
-          notes
-        }
-      });
-
-      // Create bookings one by one to better handle errors
-      for (const service of selectedServices) {
-        const bookingData = {
-          service_id: service.id,
-          customer_name: name.trim(),
-          phone_number: phone.trim(),
-          email: email ? email.trim() : null,
-          booking_date: formattedDate,
-          booking_time: timeInAMPM,
-          notes: notes ? notes.trim() : null,
-          status: "pending",
-        };
-
-        console.log("Creating booking for service:", service.id, bookingData);
-
-        try {
-          // Try to create a new client for each booking attempt
-          const bookingClient = createClient(
-            process.env.NEXT_PUBLIC_SUPABASE_URL!,
-            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-            {
-              db: {
-                schema: 'public'
-              },
-              auth: {
-                persistSession: false
-              }
-            }
-          );
-
-          // First, verify the table structure
-          const { data: tableInfo, error: tableError } = await bookingClient
-            .from('bookings')
-            .select('*')
-            .limit(1);
-
-          if (tableError) {
-            console.error("Error checking table structure:", tableError);
-            throw new Error("فشل في التحقق من هيكل الجدول");
-          }
-
-          // Now try to insert the booking
-          const { data, error } = await bookingClient
-            .from("bookings")
-            .insert(bookingData)
-            .select();
-
-          if (error) {
-            console.error("Error creating booking for service:", service.id, error);
-            throw new Error(`فشل في إنشاء الحجز: ${error.message}`);
-          }
-
-          console.log("Successfully created booking:", data);
-        } catch (err: any) {
-          console.error("Error in booking creation:", err);
-          throw new Error(`فشل في إنشاء الحجز: ${err.message}`);
-        }
-      }
+      // One round-trip for the whole basket.
+      const { error: insertError } = await supabase.from("bookings").insert(rows);
+      if (insertError) throw insertError;
 
       setSuccess(true);
-      // Reset form after successful submission
-      setSelectedServices([]);
+      setSelected([]);
       setName("");
       setPhone("");
       setEmail("");
       setNotes("");
-      setSelectedDate("");
-      setSelectedTime("");
-    } catch (err: any) {
-      console.error("Error in handleSubmit:", err);
-      setError(err.message || "حدث خطأ أثناء الحجز");
+      setDate("");
+      setTime("");
+    } catch (err) {
+      console.error("Booking failed:", err);
+      setError("تعذّر إتمام الحجز. الرجاء المحاولة مرة أخرى أو التواصل معنا عبر واتساب.");
     } finally {
       setLoading(false);
     }
@@ -250,250 +128,200 @@ export default function BookingForm({ serviceId }: BookingFormProps) {
 
   if (success) {
     return (
-      <div className="text-center">
-        <div className="mb-4 text-green-500">
-          <svg
-            className="mx-auto h-12 w-12"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 13l4 4L19 7"
-            />
+      <div className="card mx-auto max-w-md p-10 text-center">
+        <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-brand-soft">
+          <svg className="h-7 w-7 text-brand-strong" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        <h3 className="mb-2 text-xl font-bold">تم الحجز بنجاح!</h3>
-        <p className="text-gray-600">
-          شكراً لك على الحجز. سنتواصل معك قريباً لتأكيد موعدك.
+        <h2 className="text-title">تم استلام طلب الحجز</h2>
+        <p className="mt-3 text-sm leading-relaxed text-muted">
+          شكراً لك. سنتواصل معك قريباً لتأكيد الموعد.
         </p>
+        <Link href="/booking-status" className="btn-ghost mt-6 text-sm">
+          تتبّع حالة الحجز
+        </Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-pink-50 to-white py-6 px-4">
-      <div className="max-w-md mx-auto">
-        <div className="bg-white shadow-sm">
-          <div className="px-6 py-8">
-            <div className="flex flex-col items-center space-y-2 mb-6">
-              <p className="text-lg text-pink-700 text-center">
-                يمكنك استخدام رقم الهاتف أو البريد الإلكتروني للبحث عن حجزك لاحقاً
-              </p>
-              <a
-                href="/booking-status"
-                className="text-lg text-pink-600 hover:text-pink-800 font-medium"
-              >
-                البحث عن حالة الحجز
-              </a>
-            </div>
+    <div className="mx-auto max-w-2xl">
+      <form onSubmit={handleSubmit} className="card space-y-6 p-6 sm:p-8">
+        <div>
+          <label htmlFor="service" className="field-label">
+            اختاري الخدمة
+          </label>
+          <select
+            id="service"
+            value=""
+            onChange={(e) => e.target.value && addService(e.target.value)}
+            className="field"
+          >
+            <option value="">اختاري خدمة لإضافتها</option>
+            {services
+              .filter((s) => !selected.some((sel) => sel.id === s.id))
+              .map((service) => (
+                <option key={service.id} value={service.id}>
+                  {service.title} — {service.price} د.ل
+                </option>
+              ))}
+          </select>
+        </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              {/* Service Selection */}
-              <div>
-                <label htmlFor="service" className="block text-lg font-medium text-pink-900 mb-2">
-                  اختر الخدمة
-                </label>
-                <select
-                  id="service"
-                  value={selectedService}
-                  onChange={(e) => handleAddService(e.target.value)}
-                  className="w-full rounded-xl border-pink-200 shadow-sm focus:border-pink-500 focus:ring-pink-500 text-lg bg-white py-3"
+        {selected.length > 0 && (
+          <div className="rounded-2xl border border-line bg-raised p-5">
+            <h2 className="mb-4 text-sm font-bold">الخدمات المختارة</h2>
+            <ul className="space-y-2.5">
+              {selected.map((service) => (
+                <li
+                  key={service.id}
+                  className="flex items-center justify-between gap-3 rounded-xl bg-surface p-3.5"
                 >
-                  <option value="">اختر خدمة</option>
-                  {services.map((service) => (
-                    <option key={service.id} value={service.id}>
-                      {service.title} - {service.price} دينار ليبي
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Selected Services */}
-              {selectedServices.length > 0 && (
-                <div className="bg-pink-50 p-4 rounded-xl border-2 border-pink-100">
-                  <h3 className="text-lg font-medium text-pink-900 mb-3">الخدمات المختارة</h3>
-                  <ul className="space-y-3">
-                    {selectedServices.map((service) => (
-                      <li key={service.id} className="flex justify-between items-center text-lg bg-white p-3 rounded-lg">
-                        <span className="text-pink-800">{service.title}</span>
-                        <div className="flex items-center space-x-3">
-                          <span className="text-pink-700 font-medium">{service.price} دينار ليبي</span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveService(service.id)}
-                            className="text-red-500 hover:text-red-700"
-                          >
-                            <Trash2 className="h-5 w-5" />
-                          </button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-4 pt-3 border-t border-pink-200">
-                    <div className="flex justify-between items-center text-lg">
-                      <span className="font-medium text-pink-900">المجموع:</span>
-                      <span className="font-bold text-pink-700 text-2xl">
-                        {selectedServices.reduce((sum, service) => sum + service.price, 0)} دينار ليبي
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Date Selection */}
-              <div>
-                <label htmlFor="date" className="block text-lg font-medium text-pink-900 mb-2">
-                  اختر التاريخ
-                </label>
-                <div className="relative">
-                  <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-6 w-6 text-pink-400" />
-                  <input
-                    type="date"
-                    id="date"
-                    value={selectedDate}
-                    onChange={(e) => setSelectedDate(e.target.value)}
-                    min={tomorrowStr}
-                    max={threeMonthsLaterStr}
-                    className="w-full rounded-xl border-pink-200 shadow-sm focus:border-pink-500 focus:ring-pink-500 pl-12 text-lg bg-white py-3"
-                  />
-                </div>
-              </div>
-
-              {/* Time Selection */}
-              <div>
-                <label htmlFor="time" className="block text-lg font-medium text-pink-900 mb-2">
-                  اختر الوقت
-                </label>
-                <div className="relative">
-                  <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 h-6 w-6 text-pink-400" />
-                  <select
-                    id="time"
-                    value={selectedTime}
-                    onChange={(e) => setSelectedTime(e.target.value)}
-                    className="w-full rounded-xl border-pink-200 shadow-sm focus:border-pink-500 focus:ring-pink-500 pl-12 text-lg bg-white py-3"
+                  <span className="min-w-0 flex-1 truncate text-sm">{service.title}</span>
+                  <span className="shrink-0 text-sm font-semibold">{service.price} د.ل</span>
+                  <button
+                    type="button"
+                    onClick={() => removeService(service.id)}
+                    aria-label={`إزالة ${service.title}`}
+                    className="shrink-0 text-red-500 transition-colors hover:text-red-700"
                   >
-                    <option value="">اختر وقت</option>
-                    {timeSlots.map((time) => (
-                      <option key={time} value={time}>
-                        {time}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                    <Trash2 size={16} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
+              <span className="text-sm font-semibold">المجموع</span>
+              <span className="font-display text-2xl font-bold text-brand">{total} د.ل</span>
+            </div>
+          </div>
+        )}
 
-              {/* Customer Information */}
-              <div className="space-y-4">
-                <div>
-                  <label htmlFor="name" className="block text-lg font-medium text-pink-900 mb-2">
-                    الاسم
-                  </label>
-                  <div className="relative">
-                    <User className="absolute left-3 top-1/2 transform -translate-y-1/2 h-6 w-6 text-pink-400" />
-                    <input
-                      type="text"
-                      id="name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      className="w-full rounded-xl border-pink-200 shadow-sm focus:border-pink-500 focus:ring-pink-500 pl-12 text-lg bg-white py-3"
-                      required
-                    />
-                  </div>
-                </div>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="date" className="field-label">
+              <Calendar size={14} className="ml-1.5 inline" />
+              التاريخ
+            </label>
+            <input
+              type="date"
+              id="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              min={localDate(1)}
+              max={localDate(90)}
+              className="field"
+              required
+            />
+          </div>
 
-                <div>
-                  <label htmlFor="phone" className="block text-lg font-medium text-pink-900 mb-2">
-                    رقم الهاتف <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 h-6 w-6 text-pink-400" />
-                    <input
-                      type="tel"
-                      id="phone"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="w-full rounded-xl border-pink-200 shadow-sm focus:border-pink-500 focus:ring-pink-500 pl-12 text-lg bg-white py-3"
-                      required
-                      placeholder="أدخل رقم الهاتف"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="email" className="block text-lg font-medium text-pink-900 mb-2">
-                    البريد الإلكتروني <span className="text-red-500">*</span>
-                  </label>
-                  <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 h-6 w-6 text-pink-400" />
-                    <input
-                      type="email"
-                      id="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      className="w-full rounded-xl border-pink-200 shadow-sm focus:border-pink-500 focus:ring-pink-500 pl-12 text-lg bg-white py-3"
-                      required
-                      placeholder="أدخل البريد الإلكتروني"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="notes" className="block text-lg font-medium text-pink-900 mb-2">
-                    ملاحظات (اختياري)
-                  </label>
-                  <div className="relative">
-                    <MessageSquare className="absolute left-3 top-3 h-6 w-6 text-pink-400" />
-                    <textarea
-                      id="notes"
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      rows={3}
-                      className="w-full rounded-xl border-pink-200 shadow-sm focus:border-pink-500 focus:ring-pink-500 pl-12 text-lg bg-white py-3"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Error Message */}
-              {error && (
-                <div className="bg-red-50 border-2 border-red-200 text-red-700 px-4 py-3 rounded-xl text-lg" role="alert">
-                  <span className="block sm:inline">{error}</span>
-                </div>
-              )}
-
-              {/* Submit Button */}
-              <div className="pt-3">
-                <button
-                  type="submit"
-                  disabled={loading || selectedServices.length === 0}
-                  className={`w-full py-4 px-4 border border-transparent rounded-xl shadow-sm text-lg font-medium text-white ${
-                    loading || selectedServices.length === 0
-                      ? "bg-gray-400 cursor-not-allowed"
-                      : "bg-pink-600 hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-500"
-                  }`}
-                >
-                  {loading ? "جاري الحجز..." : "تأكيد الحجز"}
-                </button>
-              </div>
-
-              {/* Booking Status Lookup Button */}
-              <div className="mt-6 pt-4 border-t-2 border-pink-100">
-                <a
-                  href="/booking-status"
-                  className="w-full py-4 px-4 border-2 border-pink-500 rounded-xl shadow-sm text-lg font-medium text-pink-600 hover:bg-pink-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-500 flex items-center justify-center"
-                >
-                  <Search className="mr-2 h-4 w-4" />
-                  البحث عن حالة الحجز
-                </a>
-              </div>
-            </form>
+          <div>
+            <label htmlFor="time" className="field-label">
+              <Clock size={14} className="ml-1.5 inline" />
+              الوقت
+            </label>
+            <select
+              id="time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+              className="field"
+              required
+            >
+              <option value="">اختاري وقتاً</option>
+              {TIME_SLOTS.map((slot) => (
+                <option key={slot} value={slot}>
+                  {slot}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
-      </div>
+
+        <div className="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="name" className="field-label">
+              <User size={14} className="ml-1.5 inline" />
+              الاسم
+            </label>
+            <input
+              type="text"
+              id="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="field"
+              required
+            />
+          </div>
+
+          <div>
+            <label htmlFor="phone" className="field-label">
+              <Phone size={14} className="ml-1.5 inline" />
+              رقم الهاتف
+            </label>
+            <input
+              type="tel"
+              id="phone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="field"
+              placeholder="09XXXXXXXX"
+              required
+            />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="email" className="field-label">
+            <Mail size={14} className="ml-1.5 inline" />
+            البريد الإلكتروني <span className="font-normal text-faint">(اختياري)</span>
+          </label>
+          <input
+            type="email"
+            id="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="field"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="notes" className="field-label">
+            <MessageSquare size={14} className="ml-1.5 inline" />
+            ملاحظات <span className="font-normal text-faint">(اختياري)</span>
+          </label>
+          <textarea
+            id="notes"
+            rows={3}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            className="field"
+          />
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+          >
+            {error}
+          </div>
+        )}
+
+        <button type="submit" disabled={loading || selected.length === 0} className="btn-brand w-full">
+          {loading ? "جاري الحجز..." : "تأكيد الحجز"}
+        </button>
+
+        <div className="border-t border-line pt-5 text-center">
+          <Link
+            href="/booking-status"
+            className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-brand"
+          >
+            <Search size={14} />
+            لديك حجز سابق؟ تتبّعي حالته
+          </Link>
+        </div>
+      </form>
     </div>
   );
-} 
+}
