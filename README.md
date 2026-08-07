@@ -25,7 +25,7 @@ content in `src/data/`, so `npm run build` and local development always work.
 | `NEXT_PUBLIC_SUPABASE_URL` | for live data | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | for live data | Public anon key (safe in the browser) |
 | `SUPABASE_SERVICE_ROLE_KEY` | seeding only | **Server-side only.** Bypasses row level security |
-| `NEXT_PUBLIC_BASE_URL` | production | Canonical origin, e.g. `https://manalaljamal.com` |
+| `NEXT_PUBLIC_BASE_URL` | production | Canonical origin, e.g. `https://jamal.ly` |
 
 `NEXT_PUBLIC_BASE_URL` drives canonical URLs, the sitemap, RSS and structured
 data — set it in production or those will point at the default domain.

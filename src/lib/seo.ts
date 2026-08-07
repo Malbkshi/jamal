@@ -3,7 +3,7 @@ import { categoryLabel } from "@/data/articles";
 import { stripMarkdown } from "@/components/article-body";
 
 export const SITE = {
-  url: process.env.NEXT_PUBLIC_BASE_URL || "https://manalaljamal.com",
+  url: process.env.NEXT_PUBLIC_BASE_URL || "https://jamal.ly",
   name: "مركز منال الجمال",
   alternateName: "Manal Al Jamal Beauty Center",
   description:

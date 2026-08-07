@@ -4,7 +4,12 @@ const nextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'manalaljamal.com',
+        hostname: 'jamal.ly',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'www.jamal.ly',
         pathname: '/**',
       },
       {
