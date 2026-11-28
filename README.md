@@ -1,58 +1,51 @@
-# مركز منال الجمال للعناية بالبشرة وإزالة الشعر
+# مركز منال الجمال — Website & نادي الجمال loyalty program
 
-مركز متخصص في العناية بالبشرة وإزالة الشعر بأحدث التقنيات العالمية
+Next.js 15 + Tailwind + Supabase. Arabic, right-to-left.
 
-## Features
+## What's in it
 
-- Full Arabic RTL (right-to-left) layout support
-- Elegant UI with a pink and white color scheme
-- Responsive design for all devices
-- Online booking system
-- Service catalog with detailed descriptions
-- Contact form with WhatsApp integration
-- Google Maps location integration
-- Testimonials section
+| Page | Who | What |
+|---|---|---|
+| `/` `/services` `/about` `/contact` `/esthemax` | everyone | marketing pages |
+| `/booking` | everyone | book one or more services; guests can book without an account |
+| `/loyalty` | everyone | how the loyalty club works, tiers, rewards, FAQ, terms |
+| `/account/register` `/account/login` | customers | sign up / in with **phone number + password** |
+| `/account` | customers | membership card, points, tier progress, redeem rewards, reward codes, bookings, points history, invite friends, profile |
+| `/admin` | staff | bookings (confirm → mark visit done → points awarded), customers (search, adjust points), reward codes (mark used / cancel + refund), rewards catalogue |
 
-## Technologies Used
+### Loyalty rules
+- 50 points welcome gift on sign-up
+- 1 point per 1 LYD paid — ×1.25 at **Gold** (1,000 lifetime points), ×1.5 at **Platinum** (3,000)
+- 100 points to a customer when a friend she invited completes her first visit
+- Points are awarded only when staff mark a booking as completed and enter the amount paid
+- Bookings are matched to accounts by phone number, so guests who sign up later keep their history
 
-- Next.js
-- TypeScript
-- Tailwind CSS
-- Framer Motion for animations
-- React Icons
+The rules live in `supabase/migrations/20261127000000_customers_and_loyalty.sql` (source of truth) and are mirrored for display in `src/lib/loyalty.ts`.
 
-## Running the Project
+## Setup
 
-```bash
-# Install dependencies
-npm install
+1. **Environment** — copy `.env.example` to `.env.local` and fill in your Supabase URL and anon key.
+2. **Database** — in Supabase → SQL Editor, run
+   `supabase/migrations/20261127000000_customers_and_loyalty.sql`. It is safe to run more than once and upgrades the existing `bookings` table in place.
+3. **Turn off email confirmation** — Supabase → Authentication → Sign In / Providers → Email → disable *Confirm email*. Customers sign in with their phone number (the site turns it into an internal email address), so there is no inbox to confirm.
+4. **Create a staff login** — Authentication → Users → *Add user* (email + password, auto-confirm). Then in the SQL editor:
+   ```sql
+   insert into public.admin_users (user_id)
+   select id from auth.users where email = 'staff@example.com';
+   ```
+   Sign in at `/admin/login`.
+5. **Run**
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-# Run the development server
-npm run dev
-```
+## Staff workflow
+1. New online bookings appear under **الحجوزات → بانتظار التأكيد**. Press **تأكيد الموعد** after confirming with the customer (WhatsApp link on each booking).
+2. After the visit press **تمت الزيارة**, enter the amount actually paid → points are added automatically.
+3. When a customer shows a reward code (e.g. `MJ-H4K9TP`), search it under **أكواد المكافآت** and press **تم الاستخدام**.
+4. Add or change rewards under **المكافآت**; they appear on `/loyalty` and in customer accounts immediately.
 
-Open [http://localhost:3000](http://localhost:3000) to view the website.
-
-## Pages
-
-- Home
-- Services
-- Service Details
-- About
-- Contact
-- Booking
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Security notes
+- Row-level security: customers can read only their own profile, bookings, points and codes. The old policy that let anyone read all bookings (names + phone numbers) is removed by the migration.
+- Points can only change through database functions (`complete_booking`, `adjust_points`, `redeem_reward`, `set_redemption_status`); customers cannot edit their balance.

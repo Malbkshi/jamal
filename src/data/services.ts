@@ -16,11 +16,11 @@ export interface Service {
 const serviceImages = {
   facial: '/images/services/cleaning.png',
   laserHair: '/images/services/hairremoval.png',
-  body: '/images/services/cleaning.png',
+  body: '/images/hero/hero5.png',
   antiaging: '/images/services/antiaging.png',
   bride: '/images/services/pride.png',
   plasma: '/images/services/plazma.png',
-  esthemax: '/images/services/esthemax.png',
+  esthemax: '/images/esthemax/gold-mask.jpg',
 };
 
 export const services: Service[] = [
@@ -65,7 +65,7 @@ export const services: Service[] = [
     long_description: 'نقدم برامج متكاملة للعناية بالجسم تشمل نحت الجسم، التخلص من السليوليت، وشد الترهلات. نستخدم تقنيات متطورة وعلاجات فعالة لتحقيق النتائج المطلوبة.',
     price: 150,
     duration: '60 دقيقة',
-    category: 'skin',
+    category: 'body',
     image_url: serviceImages.body,
     features: [
       'نحت الجسم',
@@ -99,7 +99,7 @@ export const services: Service[] = [
     long_description: 'نقدم باقات متكاملة للعروس تشمل جميع خدمات العناية بالبشرة والشعر التي تحتاجها قبل الزفاف. نضمن لك مظهراً متألقاً في يوم زفافك.',
     price: 250,
     duration: '120 دقيقة',
-    category: 'makeup',
+    category: 'bridal',
     image_url: serviceImages.bride,
     features: [
       'عناية بالبشرة',
@@ -128,7 +128,7 @@ export const services: Service[] = [
   },
   {
     id: 'esthemax',
-    title: 'Esthemax جلسات',
+    title: 'جلسات Esthemax',
     description: 'مجموعة متكاملة من جلسات Esthemax المتخصصة للبشرة باستخدام تقنيات وأقنعة متطورة.',
     long_description: 'نقدم جلسات Esthemax المتخصصة للبشرة باستخدام منتجات وتقنيات متطورة. هذه الجلسات تساعد في تحسين مظهر البشرة وعلاج مشاكلها المختلفة.',
     price: 200,
@@ -143,4 +143,13 @@ export const services: Service[] = [
       'حماية من أشعة الشمس'
     ]
   }
-]; 
+];
+
+export const categories: Record<string, string> = {
+  skin: 'البشرة',
+  hair: 'إزالة الشعر',
+  body: 'الجسم',
+  bridal: 'العروس',
+};
+
+export const getService = (id: string) => services.find((s) => s.id === id);

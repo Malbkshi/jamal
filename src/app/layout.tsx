@@ -1,81 +1,65 @@
-import type { Metadata } from "next";
-import { Playfair_Display, Lato, Cairo } from 'next/font/google';
-// Remove these imports as we're now using optimized local fonts
-// import "@fontsource/noto-sans-arabic/400.css";
-// import "@fontsource/noto-sans-arabic/700.css";
-// import "@fontsource/almarai/400.css";
-// import "@fontsource/almarai/700.css";
-import "./globals.css";
-import { ThemeProvider } from "@/components/theme-provider";
-import Navbar from '@/components/navbar';
-import Footer from '@/components/footer';
+import type { Metadata, Viewport } from 'next';
+import localFont from 'next/font/local';
+import { El_Messiri } from 'next/font/google';
+import './globals.css';
+import { AuthProvider } from '@/components/auth-provider';
+import SiteHeader from '@/components/site-header';
+import SiteFooter from '@/components/site-footer';
 import WhatsAppButton from '@/components/whatsapp-button';
+import { site } from '@/lib/site';
 
-// Initialize the Playfair Display font for headings
-const playfair = Playfair_Display({
-  subsets: ['latin'],
+const plex = localFont({
+  src: [
+    { path: '../../public/Fonts/IBMPlexSansArabic-Light.ttf', weight: '300' },
+    { path: '../../public/Fonts/IBMPlexSansArabic-Regular.ttf', weight: '400' },
+    { path: '../../public/Fonts/IBMPlexSansArabic-Medium.ttf', weight: '500' },
+    { path: '../../public/Fonts/IBMPlexSansArabic-SemiBold.ttf', weight: '600' },
+    { path: '../../public/Fonts/IBMPlexSansArabic-Bold.ttf', weight: '700' },
+  ],
+  variable: '--font-plex',
   display: 'swap',
-  variable: '--font-playfair',
 });
 
-// Initialize the Lato font for body text
-const lato = Lato({
-  subsets: ['latin'],
-  weight: ['300', '400', '700'],
+const display = El_Messiri({
+  subsets: ['arabic', 'latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-display',
   display: 'swap',
-  variable: '--font-lato',
-});
-
-const cairo = Cairo({
-  subsets: ['arabic'],
-  display: 'swap',
-  variable: '--font-cairo',
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || 'https://manalaljamal.com'),
-  title: "مركز منال الجمال للعناية بالبشرة وإزالة الشعر",
-  description: "مركز متخصص في العناية بالبشرة وإزالة الشعر باستخدام أحدث التقنيات العالمية",
-  // Improve SEO with additional metadata
-  keywords: ["منال الجمال", "العناية بالبشرة", "إزالة الشعر", "ليبيا", "طرابلس", "تجميل"],
-  authors: [{ name: "مركز منال الجمال" }],
-  robots: "index, follow",
-  icons: {
-    icon: '/images/logo.png',
-    apple: '/images/logo.png',
+  metadataBase: new URL(site.url),
+  title: {
+    default: 'مركز منال الجمال | العناية بالبشرة وإزالة الشعر بالليزر في طرابلس',
+    template: '%s | مركز منال الجمال',
   },
+  description:
+    'مركز منال الجمال في طرابلس: عناية بالبشرة، إزالة الشعر بالليزر، بلازما وجلسات Esthemax. احجزي موعدك واجمعي النقاط في نادي الجمال.',
+  keywords: ['منال الجمال', 'العناية بالبشرة', 'إزالة الشعر بالليزر', 'طرابلس', 'ليبيا', 'Esthemax', 'برنامج ولاء'],
+  icons: { icon: '/images/logo.png', apple: '/images/logo.png' },
   openGraph: {
-    title: "مركز منال الجمال للعناية بالبشرة وإزالة الشعر",
-    description: "مركز متخصص في العناية بالبشرة وإزالة الشعر في طرابلس، ليبيا",
-    url: "https://manalaljamal.com",
-    siteName: "مركز منال الجمال",
-    locale: "ar_LY",
-    type: "website",
-    images: [
-      {
-        url: '/images/logo.png',
-        width: 512,
-        height: 512,
-        alt: 'مركز منال الجمال'
-      }
-    ],
+    title: 'مركز منال الجمال',
+    description: 'عناية بالبشرة وإزالة الشعر بالليزر في طرابلس — مع نادي الجمال لمكافأة عميلاتنا.',
+    url: site.url,
+    siteName: site.name,
+    locale: 'ar_LY',
+    type: 'website',
+    images: [{ url: '/images/logo.png', width: 1133, height: 952, alt: site.name }],
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: '#FBF6F3' };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className={`${playfair.variable} ${lato.variable} ${cairo.variable} font-lato antialiased`}>
-      <body className="font-lato antialiased">
-        <ThemeProvider attribute="class" defaultTheme="light">
-          <Navbar />
-          {children}
-          <Footer />
+    <html lang="ar" dir="rtl" className={`${plex.variable} ${display.variable}`}>
+      <body className="flex min-h-screen flex-col">
+        <AuthProvider>
+          <SiteHeader />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
           <WhatsAppButton />
-        </ThemeProvider>
+        </AuthProvider>
       </body>
     </html>
   );

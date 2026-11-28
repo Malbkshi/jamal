@@ -1,342 +1,570 @@
-"use client";
+'use client';
 
-import { useState, useEffect } from 'react';
-import { supabase } from '@/lib/supabase';
-import { FaUsers, FaCalendarAlt, FaClock, FaPhone, FaStar, FaTrash, FaCheck, FaTimes, FaSearch, FaFilter, FaReply, FaSignOutAlt } from 'react-icons/fa';
-import { signOut, isAdmin } from '@/lib/auth';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import {
+  CalendarDays, Users, Ticket, Gift, LogOut, Search, Check, X, Sparkles, MessageCircle, Plus, Save, ExternalLink, UserCheck,
+} from 'lucide-react';
+import { supabase, friendlyError, isSupabaseConfigured } from '@/lib/supabase';
+import { bookingStatus, formatSlot, type Booking, type BookingStatus } from '@/lib/booking';
+import { tierFor, numberFmt, dateFmt, formatPhone, pointsFor, localToday as today } from '@/lib/loyalty';
+import { services } from '@/data/services';
 
-interface Booking {
-  id: string;
-  name: string;
-  phone: string;
-  service: string;
-  date: string;
-  time: string;
-  status: 'pending' | 'confirmed' | 'cancelled';
-  created_at: string;
-}
+interface Profile { id: string; full_name: string; phone: string; points: number; lifetime_points: number; referral_code: string; birthday: string | null; created_at: string }
+interface Redemption { id: string; reward_title: string; points_cost: number; code: string; status: 'pending' | 'used' | 'cancelled'; created_at: string; used_at: string | null; profiles: { full_name: string; phone: string } | null }
+interface Reward { id: string; title: string; description: string | null; points_cost: number; active: boolean; sort_order: number }
+interface Txn { id: string; points: number; kind: string; description: string | null; created_at: string }
 
-interface Review {
-  id: string;
-  name: string;
-  rating: number;
-  review: string;
-  created_at: string;
-  response?: string;
-}
+const TABS = [
+  { id: 'bookings', label: 'الحجوزات', icon: CalendarDays },
+  { id: 'customers', label: 'العميلات', icon: Users },
+  { id: 'codes', label: 'أكواد المكافآت', icon: Ticket },
+  { id: 'rewards', label: 'المكافآت', icon: Gift },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
 
-export default function AdminDashboard() {
-  const [bookings, setBookings] = useState<Booking[]>([]);
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'confirmed' | 'cancelled'>('all');
-  const [serviceFilter, setServiceFilter] = useState('all');
-  const [reviewResponse, setReviewResponse] = useState<{ [key: string]: string }>({});
+const serviceTitle = (id: string) => services.find((s) => s.id === id)?.title ?? id;
+const waLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, '')}`;
+
+export default function AdminPage() {
   const router = useRouter();
+  const [state, setState] = useState<'checking' | 'ok' | 'denied'>('checking');
+  const [tab, setTab] = useState<TabId>('bookings');
+  const [stats, setStats] = useState({ today: 0, pending: 0, members: 0, codes: 0 });
 
   useEffect(() => {
-    checkAuth();
-    fetchData();
-  }, [checkAuth, fetchData]);
+    (async () => {
+      if (!isSupabaseConfigured) return setState('denied');
+      const { data: session } = await supabase.auth.getSession();
+      if (!session.session) return router.replace('/admin/login');
+      const { data } = await supabase.rpc('is_admin');
+      if (!data) return router.replace('/admin/login');
+      setState('ok');
+    })();
+  }, [router]);
 
-  const checkAuth = async () => {
-    const isAdminUser = await isAdmin();
-    if (!isAdminUser) {
-      router.push('/admin/login');
-    }
-  };
+  const loadStats = useCallback(async () => {
+    const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
+    const [t, p, m, c] = await Promise.all([
+      count(supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('booking_date', today()).neq('status', 'cancelled')),
+      count(supabase.from('bookings').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
+      count(supabase.from('profiles').select('id', { count: 'exact', head: true })),
+      count(supabase.from('redemptions').select('id', { count: 'exact', head: true }).eq('status', 'pending')),
+    ]);
+    setStats({ today: t, pending: p, members: m, codes: c });
+  }, []);
 
-  const fetchData = async () => {
-    try {
-      await Promise.all([fetchBookings(), fetchReviews()]);
-    } catch (err) {
-      setError('حدث خطأ أثناء تحميل البيانات');
-      console.error('Error fetching data:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  useEffect(() => {
+    if (state === 'ok') loadStats();
+  }, [state, loadStats]);
 
-  const fetchBookings = async () => {
-    const { data, error } = await supabase
-      .from('bookings')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    setBookings(data || []);
-  };
-
-  const fetchReviews = async () => {
-    const { data, error } = await supabase
-      .from('reviews')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-    setReviews(data || []);
-  };
-
-  const updateBookingStatus = async (id: string, status: 'confirmed' | 'cancelled') => {
-    try {
-      const { error } = await supabase
-        .from('bookings')
-        .update({ status })
-        .eq('id', id);
-
-      if (error) throw error;
-    } catch (err) {
-      console.error('Error updating booking:', err);
-    }
-  };
-
-  const deleteReview = async (id: string) => {
-    try {
-      const { error } = await supabase
-        .from('reviews')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-    } catch (err) {
-      console.error('Error deleting review:', err);
-    }
-  };
-
-  const addReviewResponse = async (reviewId: string) => {
-    try {
-      const { error } = await supabase
-        .from('reviews')
-        .update({ response: reviewResponse[reviewId] })
-        .eq('id', reviewId);
-
-      if (error) throw error;
-      setReviewResponse({ ...reviewResponse, [reviewId]: '' });
-      fetchReviews();
-    } catch (err) {
-      console.error('Error adding review response:', err);
-    }
-  };
-
-  const handleSignOut = async () => {
-    await signOut();
-    router.push('/admin/login');
-  };
-
-  const filteredBookings = bookings.filter(booking => {
-    const matchesSearch = 
-      booking.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      booking.phone.includes(searchTerm) ||
-      booking.service.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    const matchesStatus = statusFilter === 'all' || booking.status === statusFilter;
-    const matchesService = serviceFilter === 'all' || booking.service === serviceFilter;
-    
-    return matchesSearch && matchesStatus && matchesService;
-  });
-
-  const uniqueServices = Array.from(new Set(bookings.map(booking => booking.service)));
-
-  if (loading) {
+  if (state !== 'ok') {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl text-gray-600">جاري التحميل...</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-xl text-red-500">{error}</div>
+      <div className="flex min-h-screen items-center justify-center p-6 text-center text-ink-muted">
+        {state === 'denied' ? 'لوحة الإدارة تحتاج إلى ربط الموقع بقاعدة البيانات (Supabase).' : 'جارٍ التحقق…'}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="container mx-auto px-4">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">لوحة التحكم</h1>
-          <button
-            onClick={handleSignOut}
-            className="flex items-center text-gray-600 hover:text-gray-900"
-          >
-            <FaSignOutAlt className="ml-2" />
-            تسجيل الخروج
+    <div className="min-h-screen bg-cream">
+      <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
+        <div className="container flex h-16 items-center justify-between gap-4">
+          <Link href="/" className="flex items-center gap-3">
+            <Image src="/images/logo.png" alt="" width={1133} height={952} className="h-10 w-auto" />
+            <span className="font-display text-lg font-bold">لوحة الإدارة</span>
+          </Link>
+          <button className="btn-ghost btn-sm" onClick={async () => { await supabase.auth.signOut(); router.replace('/admin/login'); }}>
+            <LogOut className="h-4 w-4" /> خروج
           </button>
         </div>
+      </header>
 
-        {/* Bookings Section */}
-        <div className="bg-white rounded-xl shadow-sm overflow-hidden border border-gray-100">
-          <div className="px-4 py-6 sm:px-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-              <h2 className="text-xl font-semibold text-gray-900">الحجوزات</h2>
-              <div className="flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
-                <div className="relative flex-1 sm:flex-none">
-                  <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="بحث..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm"
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <select
-                    value={statusFilter}
-                    onChange={(e) => setStatusFilter(e.target.value as any)}
-                    className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm"
-                  >
-                    <option value="all">جميع الحالات</option>
-                    <option value="pending">قيد الانتظار</option>
-                    <option value="confirmed">مؤكد</option>
-                    <option value="cancelled">ملغي</option>
-                  </select>
-                  <select
-                    value={serviceFilter}
-                    onChange={(e) => setServiceFilter(e.target.value)}
-                    className="px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 text-sm"
-                  >
-                    <option value="all">جميع الخدمات</option>
-                    {uniqueServices.map((service) => (
-                      <option key={service} value={service}>
-                        {service}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الاسم</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الهاتف</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الخدمة</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">التاريخ</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الوقت</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الحالة</th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الإجراءات</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {filteredBookings.map((booking) => (
-                  <tr key={booking.id} className="hover:bg-gray-50 transition-colors duration-150">
-                    <td className="px-6 py-4 whitespace-nowrap text-base font-medium text-gray-900">{booking.name}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-600">{booking.phone}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-600">{booking.service}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-600">{booking.date}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-base text-gray-600">{booking.time}</td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-3 py-1 inline-flex text-base leading-5 font-medium rounded-full ${
-                        booking.status === 'confirmed' ? 'bg-pink-50 text-pink-700 border border-pink-200' :
-                        booking.status === 'cancelled' ? 'bg-red-50 text-red-700 border border-red-200' :
-                        'bg-amber-50 text-amber-700 border border-amber-200'
-                      }`}>
-                        {booking.status === 'confirmed' ? 'مؤكد' :
-                         booking.status === 'cancelled' ? 'ملغي' :
-                         'قيد الانتظار'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {booking.status === 'pending' && (
-                        <div className="flex space-x-2 space-x-reverse">
-                          <button
-                            onClick={() => updateBookingStatus(booking.id, 'confirmed')}
-                            className="text-pink-600 hover:text-pink-900 transition-colors duration-150"
-                            title="تأكيد الحجز"
-                          >
-                            <FaCheck className="w-5 h-5" />
-                          </button>
-                          <button
-                            onClick={() => updateBookingStatus(booking.id, 'cancelled')}
-                            className="text-red-600 hover:text-red-900 transition-colors duration-150"
-                            title="إلغاء الحجز"
-                          >
-                            <FaTimes className="w-5 h-5" />
-                          </button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <div className="container py-8">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <StatCard label="مواعيد اليوم" value={stats.today} />
+          <StatCard label="بانتظار التأكيد" value={stats.pending} highlight={stats.pending > 0} />
+          <StatCard label="عضوات نادي الجمال" value={stats.members} />
+          <StatCard label="أكواد غير مستخدمة" value={stats.codes} />
+        </div>
+
+        <div className="mt-8 -mx-4 overflow-x-auto px-4">
+          <div role="tablist" className="flex w-max gap-1 rounded-full border border-line bg-white p-1">
+            {TABS.map(({ id, label, icon: Icon }) => (
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+                className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${tab === id ? 'bg-ink text-white' : 'text-ink-soft hover:bg-blush'}`}>
+                <Icon className="h-4 w-4" /> {label}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Reviews Section */}
-        <div className="bg-white rounded-xl shadow-md p-6">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6 text-right">المراجعات</h2>
-          <div className="space-y-6">
-            {reviews.map((review) => (
-              <div key={review.id} className="border-b border-gray-200 pb-6">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <FaUsers className="text-gray-400 ml-2" />
-                    <span className="text-gray-900">{review.name}</span>
-                  </div>
-                  <div className="flex items-center">
-                    {[...Array(5)].map((_, i) => (
-                      <FaStar
-                        key={i}
-                        className={`${
-                          i < review.rating ? 'text-yellow-400' : 'text-gray-300'
-                        }`}
-                      />
-                    ))}
-                  </div>
-                </div>
-                <p className="mt-2 text-gray-600 text-right">{review.review}</p>
-                
-                {review.response ? (
-                  <div className="mt-4 bg-gray-50 p-4 rounded-lg">
-                    <div className="flex items-center text-sm text-gray-500 mb-2">
-                      <FaReply className="ml-2" />
-                      رد المشرف
-                    </div>
-                    <p className="text-gray-700 text-right">{review.response}</p>
-                  </div>
-                ) : (
-                  <div className="mt-4">
-                    <textarea
-                      className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-pink-500 text-right"
-                      placeholder="اكتب ردك هنا..."
-                      value={reviewResponse[review.id] || ''}
-                      onChange={(e) => setReviewResponse({ ...reviewResponse, [review.id]: e.target.value })}
-                    />
-                    <button
-                      onClick={() => addReviewResponse(review.id)}
-                      className="mt-2 px-4 py-2 bg-pink-600 text-white rounded-md hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-pink-500"
-                    >
-                      إرسال الرد
-                    </button>
-                  </div>
-                )}
-
-                <div className="mt-2 flex items-center justify-between">
-                  <span className="text-sm text-gray-500">
-                    {new Date(review.created_at).toLocaleDateString('ar-SA')}
-                  </span>
-                  <button
-                    onClick={() => deleteReview(review.id)}
-                    className="text-red-600 hover:text-red-900"
-                  >
-                    <FaTrash />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="mt-6">
+          {tab === 'bookings' && <BookingsAdmin onChange={loadStats} />}
+          {tab === 'customers' && <CustomersAdmin />}
+          {tab === 'codes' && <CodesAdmin onChange={loadStats} />}
+          {tab === 'rewards' && <RewardsAdmin />}
         </div>
       </div>
     </div>
   );
-} 
+}
+
+function StatCard({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
+  return (
+    <div className={`card p-5 ${highlight ? 'border-amber-300 bg-amber-50' : ''}`}>
+      <p className="font-display text-3xl font-bold">{numberFmt.format(value)}</p>
+      <p className="text-sm text-ink-soft">{label}</p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Bookings                                                            */
+/* ------------------------------------------------------------------ */
+
+type BookingFilter = 'upcoming' | 'pending' | 'today' | 'completed' | 'all';
+
+function BookingsAdmin({ onChange }: { onChange: () => void }) {
+  const [filter, setFilter] = useState<BookingFilter>('upcoming');
+  const [query, setQuery] = useState('');
+  const [rows, setRows] = useState<Booking[]>([]);
+  const [members, setMembers] = useState<Record<string, Profile>>({});
+  const [loading, setLoading] = useState(true);
+  const [completing, setCompleting] = useState<string | null>(null);
+  const [amount, setAmount] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    let q = supabase.from('bookings').select('*').limit(200);
+    if (filter === 'upcoming') q = q.gte('booking_date', today()).in('status', ['pending', 'confirmed']).order('booking_date').order('booking_time');
+    else if (filter === 'pending') q = q.eq('status', 'pending').order('booking_date');
+    else if (filter === 'today') q = q.eq('booking_date', today()).order('booking_time');
+    else if (filter === 'completed') q = q.eq('status', 'completed').order('completed_at', { ascending: false });
+    else q = q.order('created_at', { ascending: false });
+    const { data } = await q;
+    const list = (data as Booking[]) ?? [];
+    setRows(list);
+    const ids = Array.from(new Set(list.map((b) => b.user_id).filter(Boolean))) as string[];
+    if (ids.length) {
+      const { data: profs } = await supabase.from('profiles').select('*').in('id', ids);
+      setMembers(Object.fromEntries(((profs as Profile[]) ?? []).map((p) => [p.id, p])));
+    }
+    setLoading(false);
+  }, [filter]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const shown = useMemo(() => {
+    const q = query.trim();
+    if (!q) return rows;
+    return rows.filter((b) => b.customer_name.includes(q) || b.phone_number.includes(q.replace(/\D/g, '') || '§'));
+  }, [rows, query]);
+
+  async function setStatus(id: string, status: BookingStatus) {
+    const { error } = await supabase.from('bookings').update({ status }).eq('id', id);
+    if (error) return setMsg({ ok: false, text: friendlyError(error) });
+    await load();
+    onChange();
+  }
+
+  async function complete(b: Booking) {
+    const value = Number(amount);
+    if (!Number.isFinite(value) || value < 0) return setMsg({ ok: false, text: 'أدخلي المبلغ المدفوع بشكل صحيح.' });
+    const { data, error } = await supabase.rpc('complete_booking', { p_booking: b.id, p_amount: value });
+    if (error) return setMsg({ ok: false, text: friendlyError(error) });
+    setMsg({
+      ok: true,
+      text: data ? `تم إكمال الحجز وإضافة ${numberFmt.format(data as number)} نقطة لـ ${b.customer_name}.` : `تم إكمال الحجز. ${b.customer_name} ليست عضوة في نادي الجمال بعد، فلم تُضف نقاط.`,
+    });
+    setCompleting(null);
+    await load();
+    onChange();
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {([['upcoming', 'القادمة'], ['pending', 'بانتظار التأكيد'], ['today', 'اليوم'], ['completed', 'المكتملة'], ['all', 'الكل']] as const).map(([id, label]) => (
+            <button key={id} onClick={() => setFilter(id)}
+              className={`chip px-4 py-2 text-sm ${filter === id ? 'bg-brand-600 text-white' : 'bg-white text-ink-soft border border-line'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <SearchBox value={query} onChange={setQuery} placeholder="بحث بالاسم أو الهاتف" />
+      </div>
+
+      {msg && <p className={msg.ok ? 'alert-ok' : 'alert-error'}>{msg.text}</p>}
+
+      {loading ? (
+        <p className="py-10 text-center text-ink-muted">جارٍ التحميل…</p>
+      ) : shown.length === 0 ? (
+        <p className="card py-12 text-center text-ink-muted">لا توجد حجوزات.</p>
+      ) : (
+        <div className="space-y-3">
+          {shown.map((b) => {
+            const st = bookingStatus[b.status] ?? bookingStatus.pending;
+            const member = b.user_id ? members[b.user_id] : undefined;
+            const open = b.status === 'pending' || b.status === 'confirmed';
+            return (
+              <div key={b.id} className="card p-5">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-lg font-bold">{b.customer_name}</p>
+                      <span className={`chip ${st.cls}`}>{st.label}</span>
+                      {member && (
+                        <span className={`chip ${tierFor(member.lifetime_points).badge}`}>
+                          <UserCheck className="h-3.5 w-3.5" /> عضوة {tierFor(member.lifetime_points).name} · {numberFmt.format(member.points)} نقطة
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-sm text-ink-soft">
+                      <a href={waLink(b.phone_number)} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline">
+                        <MessageCircle className="h-3.5 w-3.5" /> {formatPhone(b.phone_number)}
+                      </a>
+                    </p>
+                    <p className="mt-2">{(b.service_ids ?? []).map(serviceTitle).join('، ') || '—'}</p>
+                    {b.notes && <p className="mt-1 text-sm text-ink-muted">ملاحظة: {b.notes}</p>}
+                  </div>
+                  <div className="text-left">
+                    <p className="font-bold">{new Date(b.booking_date + 'T00:00').toLocaleDateString('ar-LY', { weekday: 'short', day: 'numeric', month: 'short' })}</p>
+                    <p className="text-sm text-ink-soft">{formatSlot(b.booking_time)}</p>
+                    {b.status === 'completed' ? (
+                      <p className="mt-1 text-sm text-ink-soft">دفعت {b.amount_paid} د.ل · <span className="text-gold">+{b.points_awarded} نقطة</span></p>
+                    ) : (
+                      b.estimated_price != null && <p className="mt-1 text-sm text-ink-muted">تقريباً {b.estimated_price} د.ل</p>
+                    )}
+                  </div>
+                </div>
+
+                {open && completing !== b.id && (
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-line/70 pt-4">
+                    {b.status === 'pending' && (
+                      <button className="btn-outline btn-sm" onClick={() => setStatus(b.id, 'confirmed')}><Check className="h-4 w-4" /> تأكيد الموعد</button>
+                    )}
+                    <button className="btn-primary btn-sm" onClick={() => { setCompleting(b.id); setAmount(String(b.estimated_price ?? '')); setMsg(null); }}>
+                      <Sparkles className="h-4 w-4" /> تمت الزيارة
+                    </button>
+                    <button className="btn-ghost btn-sm text-red-700" onClick={() => { if (confirm('إلغاء هذا الحجز؟')) setStatus(b.id, 'cancelled'); }}>
+                      <X className="h-4 w-4" /> إلغاء
+                    </button>
+                  </div>
+                )}
+
+                {completing === b.id && (
+                  <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl bg-cream p-4">
+                    <div>
+                      <label className="field-label" htmlFor={`amt-${b.id}`}>المبلغ المدفوع (د.ل)</label>
+                      <input id={`amt-${b.id}`} type="number" min={0} inputMode="decimal" className="field w-40" value={amount} onChange={(e) => setAmount(e.target.value)} autoFocus />
+                    </div>
+                    <p className="pb-3 text-sm text-ink-soft">
+                      {member
+                        ? `ستحصل على ${numberFmt.format(pointsFor(Number(amount) || 0, member.lifetime_points))} نقطة`
+                        : 'ليست عضوة — لن تُضاف نقاط (ستُربط تلقائياً إذا كان رقمها مسجلاً)'}
+                    </p>
+                    <div className="flex gap-2 pb-0.5">
+                      <button className="btn-primary btn-sm" onClick={() => complete(b)}>تأكيد</button>
+                      <button className="btn-ghost btn-sm" onClick={() => setCompleting(null)}>تراجع</button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="relative w-full sm:w-72">
+      <Search className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+      <input className="field py-2.5 pr-10" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Customers                                                           */
+/* ------------------------------------------------------------------ */
+
+function CustomersAdmin() {
+  const [query, setQuery] = useState('');
+  const [rows, setRows] = useState<Profile[]>([]);
+  const [selected, setSelected] = useState<Profile | null>(null);
+
+  const load = useCallback(async () => {
+    let q = supabase.from('profiles').select('*').order('created_at', { ascending: false }).limit(100);
+    const term = query.trim();
+    if (term) {
+      const digits = term.replace(/\D/g, '').replace(/^0/, '');
+      q = digits ? q.ilike('phone', `%${digits}%`) : q.ilike('full_name', `%${term}%`);
+    }
+    const { data } = await q;
+    setRows((data as Profile[]) ?? []);
+  }, [query]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+      <div className="space-y-4">
+        <SearchBox value={query} onChange={setQuery} placeholder="بحث بالاسم أو رقم الهاتف" />
+        <div className="overflow-hidden rounded-xl2 border border-line bg-white">
+          {rows.length === 0 ? (
+            <p className="py-12 text-center text-ink-muted">لا توجد نتائج.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {rows.map((p) => {
+                const t = tierFor(p.lifetime_points);
+                return (
+                  <li key={p.id}>
+                    <button onClick={() => setSelected(p)} className={`flex w-full items-center justify-between gap-3 px-5 py-4 text-right transition hover:bg-cream ${selected?.id === p.id ? 'bg-brand-50' : ''}`}>
+                      <span>
+                        <span className="block font-semibold">{p.full_name}</span>
+                        <span dir="ltr" className="text-sm text-ink-muted">{formatPhone(p.phone)}</span>
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <span className={`chip ${t.badge}`}>{t.name}</span>
+                        <span className="font-display text-lg font-bold">{numberFmt.format(p.points)}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>
+      <div className="lg:sticky lg:top-24 lg:self-start">
+        {selected ? (
+          <CustomerDetail key={selected.id} profile={selected} onChange={async () => {
+            const { data } = await supabase.from('profiles').select('*').eq('id', selected.id).single();
+            if (data) setSelected(data as Profile);
+            load();
+          }} />
+        ) : (
+          <p className="card p-8 text-center text-ink-muted">اختاري عميلة لعرض تفاصيلها وتعديل نقاطها.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function CustomerDetail({ profile, onChange }: { profile: Profile; onChange: () => Promise<void> }) {
+  const [txns, setTxns] = useState<Txn[]>([]);
+  const [delta, setDelta] = useState('');
+  const [reason, setReason] = useState('');
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const tier = tierFor(profile.lifetime_points);
+
+  const loadTxns = useCallback(async () => {
+    const { data } = await supabase.from('loyalty_transactions').select('*').eq('profile_id', profile.id).order('created_at', { ascending: false }).limit(20);
+    setTxns((data as Txn[]) ?? []);
+  }, [profile.id]);
+  useEffect(() => { loadTxns(); }, [loadTxns]);
+
+  async function adjust(e: React.FormEvent) {
+    e.preventDefault();
+    const n = parseInt(delta, 10);
+    if (!n) return setMsg({ ok: false, text: 'أدخلي عدد النقاط (موجب للإضافة، سالب للخصم).' });
+    const { error } = await supabase.rpc('adjust_points', { p_profile: profile.id, p_points: n, p_reason: reason });
+    if (error) return setMsg({ ok: false, text: friendlyError(error) });
+    setMsg({ ok: true, text: 'تم تعديل الرصيد.' });
+    setDelta('');
+    setReason('');
+    await Promise.all([loadTxns(), onChange()]);
+  }
+
+  return (
+    <div className="card p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xl font-bold">{profile.full_name}</p>
+          <a href={waLink(profile.phone)} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-sm text-emerald-700 hover:underline">{formatPhone(profile.phone)}</a>
+        </div>
+        <span className={`chip ${tier.badge}`}>{tier.name}</span>
+      </div>
+      <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl bg-cream p-3"><dt className="text-xs text-ink-muted">الرصيد</dt><dd className="font-display text-xl font-bold">{numberFmt.format(profile.points)}</dd></div>
+        <div className="rounded-xl bg-cream p-3"><dt className="text-xs text-ink-muted">المجموع</dt><dd className="font-display text-xl font-bold">{numberFmt.format(profile.lifetime_points)}</dd></div>
+        <div className="rounded-xl bg-cream p-3"><dt className="text-xs text-ink-muted">كود الدعوة</dt><dd dir="ltr" className="font-mono font-bold">{profile.referral_code}</dd></div>
+      </dl>
+      <p className="mt-3 text-xs text-ink-muted">
+        عضوة منذ {dateFmt.format(new Date(profile.created_at))}
+        {profile.birthday && ` · عيد الميلاد ${new Date(profile.birthday).toLocaleDateString('ar-LY', { day: 'numeric', month: 'long' })}`}
+      </p>
+
+      <form onSubmit={adjust} className="mt-6 space-y-3 border-t border-line pt-5">
+        <p className="font-semibold">تعديل النقاط يدوياً</p>
+        <div className="flex gap-2">
+          <input type="number" dir="ltr" className="field w-28" placeholder="+50" value={delta} onChange={(e) => setDelta(e.target.value)} />
+          <input className="field flex-1" placeholder="السبب (مثلاً: هدية عيد ميلاد)" value={reason} onChange={(e) => setReason(e.target.value)} />
+        </div>
+        {msg && <p className={msg.ok ? 'alert-ok' : 'alert-error'}>{msg.text}</p>}
+        <button className="btn-primary btn-sm">حفظ التعديل</button>
+      </form>
+
+      <div className="mt-6 border-t border-line pt-5">
+        <p className="font-semibold">آخر الحركات</p>
+        <ul className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+          {txns.map((t) => (
+            <li key={t.id} className="flex justify-between gap-2 text-sm">
+              <span className="text-ink-soft">{t.description} <span className="text-ink-muted">· {dateFmt.format(new Date(t.created_at))}</span></span>
+              <span dir="ltr" className={`font-bold ${t.points >= 0 ? 'text-emerald-700' : 'text-brand-700'}`}>{t.points >= 0 ? '+' : ''}{t.points}</span>
+            </li>
+          ))}
+          {txns.length === 0 && <li className="text-sm text-ink-muted">لا توجد حركات.</li>}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Redemption codes                                                    */
+/* ------------------------------------------------------------------ */
+
+function CodesAdmin({ onChange }: { onChange: () => void }) {
+  const [query, setQuery] = useState('');
+  const [rows, setRows] = useState<Redemption[]>([]);
+  const [showAll, setShowAll] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    let q = supabase.from('redemptions').select('*, profiles(full_name, phone)').order('created_at', { ascending: false }).limit(100);
+    if (!showAll) q = q.eq('status', 'pending');
+    const code = query.trim().toUpperCase();
+    if (code) q = q.ilike('code', `%${code}%`);
+    const { data } = await q;
+    setRows((data as Redemption[]) ?? []);
+  }, [query, showAll]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  async function act(r: Redemption, status: 'used' | 'cancelled') {
+    if (status === 'cancelled' && !confirm(`إلغاء الكود وإرجاع ${r.points_cost} نقطة للعميلة؟`)) return;
+    const { error } = await supabase.rpc('set_redemption_status', { p_redemption: r.id, p_status: status });
+    if (error) return setMsg({ ok: false, text: friendlyError(error) });
+    setMsg({ ok: true, text: status === 'used' ? `تم تسجيل استخدام ${r.code}.` : `تم إلغاء ${r.code} وإرجاع النقاط.` });
+    await load();
+    onChange();
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SearchBox value={query} onChange={setQuery} placeholder="أدخلي الكود مثل MJ-AB12CD" />
+        <label className="flex items-center gap-2 text-sm text-ink-soft">
+          <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
+          عرض المستخدمة والملغاة
+        </label>
+      </div>
+      {msg && <p className={msg.ok ? 'alert-ok' : 'alert-error'}>{msg.text}</p>}
+      {rows.length === 0 ? (
+        <p className="card py-12 text-center text-ink-muted">لا توجد أكواد.</p>
+      ) : (
+        <div className="grid gap-3 md:grid-cols-2">
+          {rows.map((r) => (
+            <div key={r.id} className="card flex flex-wrap items-center justify-between gap-4 p-5">
+              <div>
+                <p dir="ltr" className="text-right font-mono text-xl font-bold tracking-widest text-brand-700">{r.code}</p>
+                <p className="font-semibold">{r.reward_title}</p>
+                <p className="text-sm text-ink-muted">{r.profiles?.full_name} · {dateFmt.format(new Date(r.created_at))}</p>
+              </div>
+              {r.status === 'pending' ? (
+                <div className="flex gap-2">
+                  <button className="btn-primary btn-sm" onClick={() => act(r, 'used')}><Check className="h-4 w-4" /> تم الاستخدام</button>
+                  <button className="btn-ghost btn-sm" onClick={() => act(r, 'cancelled')}>إلغاء</button>
+                </div>
+              ) : (
+                <span className={`chip ${r.status === 'used' ? 'bg-emerald-50 text-emerald-800' : 'bg-zinc-100 text-zinc-600'}`}>
+                  {r.status === 'used' ? 'مستخدم' : 'ملغي'}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Rewards catalogue                                                   */
+/* ------------------------------------------------------------------ */
+
+function RewardsAdmin() {
+  const [rows, setRows] = useState<Reward[]>([]);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('rewards').select('*').order('sort_order').order('points_cost');
+    setRows((data as Reward[]) ?? []);
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  async function save(r: Partial<Reward>) {
+    if (!r.title?.trim() || !r.points_cost || r.points_cost <= 0) return setMsg({ ok: false, text: 'العنوان وعدد النقاط مطلوبان.' });
+    const payload = { title: r.title.trim(), description: r.description?.trim() || null, points_cost: r.points_cost, active: r.active ?? true, sort_order: r.sort_order ?? 0 };
+    const { error } = r.id
+      ? await supabase.from('rewards').update(payload).eq('id', r.id)
+      : await supabase.from('rewards').insert(payload);
+    if (error) return setMsg({ ok: false, text: friendlyError(error) });
+    setMsg({ ok: true, text: 'تم الحفظ.' });
+    await load();
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-ink-soft">هذه المكافآت تظهر للعميلات في حساباتهن وفي صفحة نادي الجمال.</p>
+        <Link href="/loyalty" target="_blank" className="btn-ghost btn-sm"><ExternalLink className="h-4 w-4" /> معاينة الصفحة</Link>
+      </div>
+      {msg && <p className={msg.ok ? 'alert-ok' : 'alert-error'}>{msg.text}</p>}
+      <div className="grid gap-4 md:grid-cols-2">
+        {rows.map((r) => <RewardEditor key={r.id} reward={r} onSave={save} />)}
+        <RewardEditor reward={{ title: '', description: '', points_cost: 0, active: true, sort_order: rows.length + 1 }} onSave={save} isNew />
+      </div>
+    </div>
+  );
+}
+
+function RewardEditor({ reward, onSave, isNew }: { reward: Partial<Reward>; onSave: (r: Partial<Reward>) => Promise<void>; isNew?: boolean }) {
+  const [r, setR] = useState(reward);
+  const dirty = JSON.stringify(r) !== JSON.stringify(reward);
+  return (
+    <form
+      onSubmit={async (e) => { e.preventDefault(); await onSave(r); if (isNew) setR(reward); }}
+      className={`card space-y-3 p-5 ${isNew ? 'border-dashed' : ''} ${r.active === false ? 'opacity-60' : ''}`}
+    >
+      {isNew && <p className="flex items-center gap-2 font-semibold text-brand-700"><Plus className="h-4 w-4" /> مكافأة جديدة</p>}
+      <div className="flex gap-2">
+        <input className="field flex-1" placeholder="العنوان" value={r.title ?? ''} onChange={(e) => setR({ ...r, title: e.target.value })} />
+        <input type="number" min={1} dir="ltr" className="field w-28" placeholder="النقاط" value={r.points_cost || ''} onChange={(e) => setR({ ...r, points_cost: Number(e.target.value) })} />
+      </div>
+      <input className="field" placeholder="وصف قصير" value={r.description ?? ''} onChange={(e) => setR({ ...r, description: e.target.value })} />
+      <div className="flex items-center justify-between">
+        <label className="flex items-center gap-2 text-sm text-ink-soft">
+          <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={r.active ?? true} onChange={(e) => setR({ ...r, active: e.target.checked })} />
+          متاحة للعميلات
+        </label>
+        <button className="btn-primary btn-sm" disabled={!dirty}><Save className="h-4 w-4" /> {isNew ? 'إضافة' : 'حفظ'}</button>
+      </div>
+    </form>
+  );
+}

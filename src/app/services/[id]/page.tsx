@@ -1,166 +1,114 @@
-import { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { getServices, Service } from "@/lib/services";
-import Navbar from "@/components/navbar";
-import { Button } from "@/components/ui/button";
-import { Calendar, Clock, CreditCard, Star } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { Check, Clock, Sparkles, CalendarHeart, ArrowRight } from 'lucide-react';
+import { services, getService, categories } from '@/data/services';
+import ServiceCard from '@/components/service-card';
+import { TIERS } from '@/lib/loyalty';
 
-interface ServicePageProps {
-  params: {
-    id: string;
-  };
+type Props = { params: Promise<{ id: string }> };
+
+export function generateStaticParams() {
+  return services.map((s) => ({ id: s.id }));
 }
 
-export async function generateMetadata({ params }: ServicePageProps): Promise<Metadata> {
-  const services = await getServices();
-  const service = services.find((s: Service) => s.id === params.id);
-
-  if (!service) {
-    return {
-      title: "Service Not Found",
-      description: "The requested service could not be found.",
-    };
-  }
-
-  return {
-    title: `${service.title} - Manal Al Jamal Beauty Center`,
-    description: service.description,
-  };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const s = getService((await params).id);
+  return s ? { title: s.title, description: s.description } : {};
 }
 
-export default async function ServicePage({ params }: ServicePageProps) {
-  const services = await getServices();
-  const service = services.find((s) => s.id === params.id);
-
-  if (!service) {
-    notFound();
-  }
+export default async function ServicePage({ params }: Props) {
+  const service = getService((await params).id);
+  if (!service) notFound();
+  const others = services.filter((s) => s.id !== service.id).slice(0, 3);
 
   return (
-    <div className="min-h-screen bg-white">
-      <Navbar />
-      <main className="pt-20">
-        {/* Hero Section */}
-        <section className="relative h-[60vh] w-full">
-          <Image
-            src={service.image_url || "/images/services/cleaning.png"}
-            alt={service.title}
-            fill
-            className="object-cover"
-            priority
-          />
-          <div className="absolute inset-0 bg-black/50" />
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center text-white">
-              <h1 className="mb-4 text-4xl font-bold md:text-5xl">
-                {service.title}
-              </h1>
-              <p className="mx-auto max-w-2xl text-lg md:text-xl">
-                {service.description}
+    <>
+      <section className="container pt-8">
+        <Link href="/services" className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-brand-700">
+          <ArrowRight className="h-4 w-4" /> كل الخدمات
+        </Link>
+      </section>
+
+      <section className="container grid gap-10 py-8 lg:grid-cols-[1.2fr_1fr] lg:py-12">
+        <div>
+          <div className="relative aspect-[16/10] overflow-hidden rounded-[1.75rem] bg-blush shadow-soft">
+            {service.image_url && (
+              <Image src={service.image_url} alt={service.title} fill priority sizes="(max-width: 1024px) 100vw, 640px" className="object-cover" />
+            )}
+          </div>
+          <h2 className="mt-10 text-2xl font-bold">عن الخدمة</h2>
+          <p className="mt-3 text-lg leading-9 text-ink-soft">{service.long_description ?? service.description}</p>
+          {service.features && (
+            <>
+              <h2 className="mt-10 text-2xl font-bold">ما الذي تتضمنه</h2>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {service.features.map((f) => (
+                  <li key={f} className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-soft">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                      <Check className="h-4 w-4" />
+                    </span>
+                    {f}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+
+        <aside className="lg:sticky lg:top-28 lg:self-start">
+          <div className="card p-7">
+            <span className="chip bg-blush text-brand-700">{categories[service.category]}</span>
+            <h1 className="mt-3 text-3xl font-bold md:text-4xl">{service.title}</h1>
+            <p className="mt-3 leading-8 text-ink-soft">{service.description}</p>
+
+            <dl className="mt-6 grid grid-cols-2 gap-3">
+              <div className="rounded-xl bg-cream p-4">
+                <dt className="text-xs text-ink-muted">السعر يبدأ من</dt>
+                <dd className="mt-1 text-2xl font-bold">
+                  {service.price} <span className="text-sm font-medium text-ink-muted">د.ل</span>
+                </dd>
+              </div>
+              <div className="rounded-xl bg-cream p-4">
+                <dt className="text-xs text-ink-muted">المدة</dt>
+                <dd className="mt-1 flex items-center gap-1.5 text-lg font-bold">
+                  <Clock className="h-4 w-4 text-ink-muted" /> {service.duration}
+                </dd>
+              </div>
+            </dl>
+
+            <div className="mt-4 rounded-xl border border-gold-light bg-gold-light/30 p-4">
+              <p className="flex items-center gap-2 font-semibold text-ink">
+                <Sparkles className="h-4 w-4 text-gold" /> نقاطك من هذه الخدمة
               </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Service Details */}
-        <section className="container mx-auto px-4 py-16">
-          <div className="grid gap-8 md:grid-cols-3">
-            {/* Main Content */}
-            <div className="md:col-span-2">
-              <div className="prose max-w-none">
-                <h2 className="text-3xl font-bold">About This Service</h2>
-                <p className="text-lg text-gray-600">{service.long_description}</p>
-
-                <h3 className="mt-8 text-2xl font-bold">Features</h3>
-                <ul className="mt-4 space-y-2">
-                  {service.features.map((feature: string, index: number) => (
-                    <li key={index} className="flex items-center text-gray-600">
-                      <Star className="mr-2 h-5 w-5 text-primary" />
-                      {feature}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            {/* Booking Card */}
-            <div className="rounded-lg border bg-white p-6 shadow-lg">
-              <div className="mb-6">
-                <h3 className="text-2xl font-bold text-primary">
-                  {service.price} ريال
-                </h3>
-                <p className="text-gray-600">per session</p>
-              </div>
-
-              <div className="mb-6 space-y-4">
-                <div className="flex items-center text-gray-600">
-                  <Clock className="mr-2 h-5 w-5 text-primary" />
-                  <span>{service.duration} minutes per session</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <Calendar className="mr-2 h-5 w-5 text-primary" />
-                  <span>Flexible scheduling</span>
-                </div>
-                <div className="flex items-center text-gray-600">
-                  <CreditCard className="mr-2 h-5 w-5 text-primary" />
-                  <span>Secure payment options</span>
-                </div>
-              </div>
-
-              <Link href={`/booking?serviceId=${service.id}`}>
-                <Button
-                  className="w-full"
-                  size="lg"
-                >
-                  Book Now
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Related Services */}
-        <section className="bg-gray-50 py-16">
-          <div className="container mx-auto px-4">
-            <h2 className="mb-8 text-center text-3xl font-bold">
-              Related Services
-            </h2>
-            <div className="grid gap-6 md:grid-cols-3">
-              {services
-                .filter(
-                  (s: Service) =>
-                    s.id !== service.id && s.category === service.category
-                )
-                .slice(0, 3)
-                .map((relatedService: Service) => (
-                  <div
-                    key={relatedService.id}
-                    className="group relative overflow-hidden rounded-lg bg-white shadow-md transition-all hover:shadow-lg"
-                  >
-                    <div className="relative h-48">
-                      <Image
-                        src={relatedService.image_url || "/images/services/cleaning.png"}
-                        alt={relatedService.title}
-                        fill
-                        className="object-cover transition-transform duration-300 group-hover:scale-110"
-                      />
-                    </div>
-                    <div className="p-4">
-                      <h3 className="mb-2 text-xl font-bold">
-                        {relatedService.title}
-                      </h3>
-                      <p className="text-gray-600">
-                        {relatedService.description}
-                      </p>
-                    </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-sm">
+                {TIERS.map((t) => (
+                  <div key={t.id} className="rounded-lg bg-white/80 px-2 py-2">
+                    <p className="text-xs text-ink-muted">{t.name}</p>
+                    <p className="font-bold text-ink">{Math.floor(service.price * t.multiplier)}+</p>
                   </div>
                 ))}
+              </div>
             </div>
+
+            <Link href={`/booking?service=${service.id}`} className="btn-primary mt-6 w-full">
+              <CalendarHeart className="h-5 w-5" /> احجزي هذه الخدمة
+            </Link>
           </div>
-        </section>
-      </main>
-    </div>
+        </aside>
+      </section>
+
+      <section className="section border-t border-line/60 pt-12">
+        <div className="container">
+          <h2 className="section-title">قد يعجبك أيضاً</h2>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {others.map((s) => (
+              <ServiceCard key={s.id} service={s} />
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
   );
-} 
+}

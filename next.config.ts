@@ -1,8 +1,8 @@
-/** @type {import('next').NextConfig} */
+import type { NextConfig } from 'next';
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   images: {
-    domains: ['images.unsplash.com', 'nopkuuovtbpylsfvbglw.supabase.co'],
+    formats: ['image/avif', 'image/webp'],
   },
 };
 

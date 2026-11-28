@@ -1,74 +1,26 @@
 import { createClient } from '@supabase/supabase-js';
-import { Service } from '@/data/services';
 
-if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
-  throw new Error('Missing env.NEXT_PUBLIC_SUPABASE_URL');
-}
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-// Create admin client for setup operations
-export const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '',
-  {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false
-    }
-  }
-);
+/** False when the site runs without Supabase keys (e.g. a local preview). */
+export const isSupabaseConfigured = Boolean(url && anonKey);
 
-// Create regular client for normal operations
 export const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+  url || 'https://placeholder.supabase.co',
+  anonKey || 'placeholder-anon-key',
 );
 
-export async function insertServices(services: Service[]) {
-  try {
-    // First, delete all existing services
-    const { error: deleteError } = await supabaseAdmin
-      .from('services')
-      .delete()
-      .neq('id', 'dummy');
-
-    if (deleteError) {
-      console.error('Error deleting existing services:', deleteError);
-      throw deleteError;
-    }
-
-    // Then insert the new services
-    const { data, error } = await supabaseAdmin
-      .from('services')
-      .insert(services)
-      .select();
-
-    if (error) {
-      console.error('Error inserting services:', error);
-      throw error;
-    }
-
-    return data;
-  } catch (error) {
-    console.error('Error in insertServices:', error);
-    throw error;
-  }
+/** Turn Supabase / Postgres error messages into something a customer can read. */
+export function friendlyError(err: unknown): string {
+  const msg = (err as { message?: string })?.message ?? '';
+  if (!isSupabaseConfigured) return 'الموقع غير متصل بقاعدة البيانات حالياً. حاولي لاحقاً أو تواصلي معنا عبر واتساب.';
+  if (/Invalid login credentials/i.test(msg)) return 'رقم الهاتف أو كلمة المرور غير صحيحة.';
+  if (/already registered|already exists|duplicate key.*phone/i.test(msg)) return 'هذا الرقم مسجّل مسبقاً. سجّلي الدخول بدلاً من ذلك.';
+  if (/Password should be/i.test(msg)) return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.';
+  if (/insufficient points/i.test(msg)) return 'رصيد النقاط غير كافٍ.';
+  if (/already completed/i.test(msg)) return 'تم إكمال هذا الحجز مسبقاً.';
+  if (/not allowed/i.test(msg)) return 'ليست لديك صلاحية لهذا الإجراء.';
+  if (/Failed to fetch|NetworkError/i.test(msg)) return 'تعذّر الاتصال. تحققي من الإنترنت وحاولي مجدداً.';
+  return 'حدث خطأ غير متوقع. حاولي مرة أخرى.';
 }
-
-export async function getServices() {
-  try {
-    const { data, error } = await supabase
-      .from('services')
-      .select('*')
-      .order('id');
-
-    if (error) {
-      console.error('Error fetching services:', error);
-      throw error;
-    }
-
-    return data;
-  } catch (error) {
-    console.error('Error in getServices:', error);
-    throw error;
-  }
-} 
