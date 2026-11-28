@@ -1,7 +1,7 @@
 // Minimal service worker: makes the site installable and keeps it usable on a weak connection.
-const VERSION = 'mj-v1';
+const VERSION = 'mj-v2';
 const OFFLINE_URL = '/offline.html';
-const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png', '/images/logo.png'];
+const PRECACHE = [OFFLINE_URL, '/icons/icon-192.png?v=2', '/images/logo.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));

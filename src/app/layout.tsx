@@ -37,7 +37,7 @@ export const metadata: Metadata = {
   description:
     'مركز منال الجمال في طرابلس: عناية بالبشرة، إزالة الشعر بالليزر، بلازما وجلسات Esthemax. احجزي موعدك واجمعي النقاط في نادي الجمال.',
   keywords: ['منال الجمال', 'العناية بالبشرة', 'إزالة الشعر بالليزر', 'طرابلس', 'ليبيا', 'Esthemax', 'برنامج ولاء'],
-  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
+  icons: { icon: '/icons/icon-192.png?v=2', apple: '/icons/apple-touch-icon.png?v=2' },
   appleWebApp: { capable: true, title: 'منال الجمال', statusBarStyle: 'default' },
   formatDetection: { telephone: false },
   openGraph: {
