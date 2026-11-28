@@ -11,9 +11,10 @@ import { supabase, friendlyError, isSupabaseConfigured } from '@/lib/supabase';
 import { bookingStatus, formatSlot, type Booking, type BookingStatus } from '@/lib/booking';
 import { tierFor, numberFmt, dateFmt, formatPhone, pointsFor, localToday as today } from '@/lib/loyalty';
 import { services } from '@/data/services';
+import { syncWalletCard } from '@/lib/wallet-client';
 
 interface Profile { id: string; full_name: string; phone: string; points: number; lifetime_points: number; referral_code: string; birthday: string | null; created_at: string }
-interface Redemption { id: string; reward_title: string; points_cost: number; code: string; status: 'pending' | 'used' | 'cancelled'; created_at: string; used_at: string | null; profiles: { full_name: string; phone: string } | null }
+interface Redemption { id: string; profile_id: string; reward_title: string; points_cost: number; code: string; status: 'pending' | 'used' | 'cancelled'; created_at: string; used_at: string | null; profiles: { full_name: string; phone: string } | null }
 interface Reward { id: string; title: string; description: string | null; points_cost: number; active: boolean; sort_order: number }
 interface Txn { id: string; points: number; kind: string; description: string | null; created_at: string }
 
@@ -181,6 +182,7 @@ function BookingsAdmin({ onChange }: { onChange: () => void }) {
       text: data ? `تم إكمال الحجز وإضافة ${numberFmt.format(data as number)} نقطة لـ ${b.customer_name}.` : `تم إكمال الحجز. ${b.customer_name} ليست عضوة في نادي الجمال بعد، فلم تُضف نقاط.`,
     });
     setCompleting(null);
+    if (data && b.user_id) syncWalletCard(b.user_id);
     await load();
     onChange();
   }
@@ -306,7 +308,8 @@ function CustomersAdmin() {
     const term = query.trim();
     if (term) {
       const digits = term.replace(/\D/g, '').replace(/^0/, '');
-      q = digits ? q.ilike('phone', `%${digits}%`) : q.ilike('full_name', `%${term}%`);
+      if (/^[A-Za-z0-9]{6}$/.test(term) && /[A-Za-z]/.test(term)) q = q.eq('referral_code', term.toUpperCase());
+      else q = digits ? q.ilike('phone', `%${digits}%`) : q.ilike('full_name', `%${term}%`);
     }
     const { data } = await q;
     setRows((data as Profile[]) ?? []);
@@ -320,7 +323,7 @@ function CustomersAdmin() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
       <div className="space-y-4">
-        <SearchBox value={query} onChange={setQuery} placeholder="بحث بالاسم أو رقم الهاتف" />
+        <SearchBox value={query} onChange={setQuery} placeholder="بحث بالاسم أو الهاتف أو رمز البطاقة" />
         <div className="overflow-hidden rounded-xl2 border border-line bg-white">
           {rows.length === 0 ? (
             <p className="py-12 text-center text-ink-muted">لا توجد نتائج.</p>
@@ -382,6 +385,7 @@ function CustomerDetail({ profile, onChange }: { profile: Profile; onChange: () 
     const { error } = await supabase.rpc('adjust_points', { p_profile: profile.id, p_points: n, p_reason: reason });
     if (error) return setMsg({ ok: false, text: friendlyError(error) });
     setMsg({ ok: true, text: 'تم تعديل الرصيد.' });
+    syncWalletCard(profile.id);
     setDelta('');
     setReason('');
     await Promise.all([loadTxns(), onChange()]);
@@ -461,6 +465,7 @@ function CodesAdmin({ onChange }: { onChange: () => void }) {
     const { error } = await supabase.rpc('set_redemption_status', { p_redemption: r.id, p_status: status });
     if (error) return setMsg({ ok: false, text: friendlyError(error) });
     setMsg({ ok: true, text: status === 'used' ? `تم تسجيل استخدام ${r.code}.` : `تم إلغاء ${r.code} وإرجاع النقاط.` });
+    if (status === 'cancelled') syncWalletCard(r.profile_id);
     await load();
     onChange();
   }

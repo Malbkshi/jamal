@@ -13,6 +13,8 @@ import { tierFor, nextTier, numberFmt, dateFmt, formatPhone, localToday, REFERRA
 import { bookingStatus, formatSlot, type Booking } from '@/lib/booking';
 import { services } from '@/data/services';
 import { site } from '@/lib/site';
+import GoogleWalletButton from '@/components/google-wallet-button';
+import { syncWalletCard } from '@/lib/wallet-client';
 
 interface Reward { id: string; title: string; description: string | null; points_cost: number }
 interface Redemption { id: string; reward_title: string; points_cost: number; code: string; status: 'pending' | 'used' | 'cancelled'; created_at: string }
@@ -59,7 +61,8 @@ function AccountDashboard() {
 
   useEffect(() => {
     load();
-  }, [load]);
+    if (user) syncWalletCard();
+  }, [load, user]);
 
   if (loading || !user) {
     return <div className="container py-24 text-center text-ink-muted">جارٍ التحميل…</div>;
@@ -110,7 +113,10 @@ function AccountDashboard() {
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[400px_1fr]">
-        <MembershipCard name={profile.full_name} points={profile.points} lifetimePoints={profile.lifetime_points} code={profile.referral_code} />
+        <div className="space-y-3">
+          <MembershipCard name={profile.full_name} points={profile.points} lifetimePoints={profile.lifetime_points} code={profile.referral_code} />
+          <GoogleWalletButton />
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="card p-6 sm:col-span-2">
@@ -194,6 +200,7 @@ function RewardsTab({ rewards, redemptions, balance, onChange }: {
     if (error) return setMsg({ ok: false, text: friendlyError(error) });
     setMsg({ ok: true, text: `تم! كود مكافأتك: ${(data as Redemption).code} — اعرضيه في المركز عند زيارتك.` });
     await onChange();
+    syncWalletCard();
   }
 
   return (
