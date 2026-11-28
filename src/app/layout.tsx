@@ -6,6 +6,7 @@ import { AuthProvider } from '@/components/auth-provider';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
 import WhatsAppButton from '@/components/whatsapp-button';
+import InstallPrompt from '@/components/install-prompt';
 import { site } from '@/lib/site';
 
 const plex = localFont({
@@ -36,7 +37,9 @@ export const metadata: Metadata = {
   description:
     'مركز منال الجمال في طرابلس: عناية بالبشرة، إزالة الشعر بالليزر، بلازما وجلسات Esthemax. احجزي موعدك واجمعي النقاط في نادي الجمال.',
   keywords: ['منال الجمال', 'العناية بالبشرة', 'إزالة الشعر بالليزر', 'طرابلس', 'ليبيا', 'Esthemax', 'برنامج ولاء'],
-  icons: { icon: '/images/logo.png', apple: '/images/logo.png' },
+  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'منال الجمال', statusBarStyle: 'default' },
+  formatDetection: { telephone: false },
   openGraph: {
     title: 'مركز منال الجمال',
     description: 'عناية بالبشرة وإزالة الشعر بالليزر في طرابلس — مع نادي الجمال لمكافأة عميلاتنا.',
@@ -59,6 +62,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="flex-1">{children}</main>
           <SiteFooter />
           <WhatsAppButton />
+          <InstallPrompt />
         </AuthProvider>
       </body>
     </html>
