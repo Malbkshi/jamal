@@ -23,8 +23,8 @@ export const TIERS: Tier[] = [
     min: 0,
     multiplier: 1,
     perks: ['نقطة لكل دينار', `${WELCOME_POINTS} نقطة هدية عند التسجيل`, 'هدية في عيد ميلادك'],
-    card: 'from-[#6f6a72] via-[#8c8790] to-[#b7b2ba]',
-    badge: 'bg-zinc-100 text-zinc-700',
+    card: 'from-[var(--tier-silver-1)] to-[var(--tier-silver-2)]',
+    badge: 'bg-paper-3 text-ink',
   },
   {
     id: 'gold',
@@ -32,8 +32,8 @@ export const TIERS: Tier[] = [
     min: 1000,
     multiplier: 1.25,
     perks: ['1.25 نقطة لكل دينار', 'أولوية في المواعيد', 'عروض حصرية للأعضاء'],
-    card: 'from-[#8a6a35] via-[#b08a4e] to-[#dcc28f]',
-    badge: 'bg-amber-100 text-amber-800',
+    card: 'from-[var(--tier-gold-1)] to-[var(--tier-gold-2)]',
+    badge: 'bg-gold-light text-ink',
   },
   {
     id: 'platinum',
@@ -41,7 +41,7 @@ export const TIERS: Tier[] = [
     min: 3000,
     multiplier: 1.5,
     perks: ['1.5 نقطة لكل دينار', 'استشارة بشرة مجانية كل موسم', 'هدايا ومفاجآت خاصة'],
-    card: 'from-brand-900 via-brand-700 to-brand-500',
+    card: 'from-[var(--tier-plat-1)] to-[var(--tier-plat-2)]',
     badge: 'bg-brand-100 text-brand-800',
   },
 ];

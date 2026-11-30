@@ -1,13 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
-export default function Logo({ className = '' }: { className?: string }) {
+export default function Logo({ className = '', tone = 'ink' }: { className?: string; tone?: 'ink' | 'night' }) {
   return (
-    <Link href="/" className={`flex items-center gap-3 ${className}`} aria-label="مركز منال الجمال — الرئيسية">
-      <Image src="/images/logo.png" alt="" width={1133} height={952} className="h-12 w-auto md:h-14" priority />
-      <span className="hidden flex-col leading-tight sm:flex">
-        <span className="font-display text-lg font-bold text-ink">منال الجمال</span>
-        <span className="text-xs text-ink-muted">للعناية بالبشرة والليزر</span>
+    <Link href="/" className={`flex shrink-0 items-center gap-2 sm:gap-3 ${className}`} aria-label="مركز منال الجمال، الصفحة الرئيسية">
+      <Image src="/images/logo-mark.png" alt="" width={337} height={240} className="h-9 w-auto shrink-0 md:h-11" priority />
+      <span className="flex flex-col whitespace-nowrap leading-tight">
+        <span className={`font-display text-lg font-bold sm:text-xl ${tone === 'night' ? 'text-night-ink' : 'text-ink'}`}>منال الجمال</span>
+        <span className={`hidden text-xs sm:block ${tone === 'night' ? 'text-night-muted' : 'text-ink-muted'}`}>للعناية بالبشرة والليزر</span>
       </span>
     </Link>
   );

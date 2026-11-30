@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Send } from 'lucide-react';
 import { site } from '@/lib/site';
 
 export default function ContactForm() {
@@ -15,7 +14,7 @@ export default function ContactForm() {
   }
 
   return (
-    <form onSubmit={submit} className="mt-6 space-y-5">
+    <form onSubmit={submit} className="mt-10 space-y-6">
       <div>
         <label htmlFor="cname" className="field-label">الاسم</label>
         <input id="cname" className="field" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -24,7 +23,7 @@ export default function ContactForm() {
         <label htmlFor="cmsg" className="field-label">رسالتك</label>
         <textarea id="cmsg" rows={5} className="field" value={message} onChange={(e) => setMessage(e.target.value)} required />
       </div>
-      <button className="btn-primary"><Send className="h-4 w-4" /> إرسال عبر واتساب</button>
+      <button type="submit" className="btn-primary">إرسال عبر واتساب</button>
     </form>
   );
 }

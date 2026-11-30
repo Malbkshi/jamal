@@ -1,0 +1,45 @@
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  /* Brand (kept): magenta + charcoal from the Manal Al Jamal logo, on a warm blush paper */
+  --color-paper: oklch(97.6% 0.008 350); --color-paper-2: oklch(94.6% 0.016 350); --color-paper-3: oklch(91% 0.022 350);
+  --color-surface: oklch(99.2% 0.004 350);
+  --color-ink: oklch(24% 0.012 340); --color-ink-2: oklch(40% 0.016 330); --color-muted: oklch(49% 0.016 330);
+  --color-rule: oklch(88% 0.016 350); --color-field-edge: oklch(64% 0.02 340);
+  --color-accent: oklch(49.7% 0.176 354.7); --color-accent-ink: oklch(99% 0.004 350); --color-focus: oklch(52% 0.2 354.7);
+  --color-accent-hover: oklch(43.1% 0.152 354.4);
+  --brand-50: oklch(96.8% 0.013 348); --brand-100: oklch(93.7% 0.028 346); --brand-200: oklch(86.7% 0.059 348);
+  --brand-300: oklch(76.5% 0.108 350); --brand-400: oklch(65.4% 0.16 352); --brand-500: oklch(56.1% 0.189 354);
+  --brand-600: var(--color-accent); --brand-700: var(--color-accent-hover); --brand-800: oklch(36.3% 0.123 354); --brand-900: oklch(28.6% 0.092 352);
+  --color-gold: oklch(58% 0.09 77); --color-gold-light: oklch(89% 0.047 85);
+  --color-night: oklch(22% 0.02 345); --color-night-ink: oklch(95% 0.008 350); --color-night-muted: oklch(78% 0.02 345);
+  --color-whatsapp: oklch(77% 0.19 150); --color-whatsapp-ink: oklch(20% 0.04 150);
+  --color-error-paper: oklch(96% 0.025 27); --color-success-paper: oklch(96% 0.03 150);
+  --tier-silver-1: oklch(52% 0.012 320); --tier-silver-2: oklch(74% 0.01 320);
+  --tier-gold-1: oklch(50% 0.08 75); --tier-gold-2: oklch(80% 0.09 82);
+  --tier-plat-1: oklch(30% 0.1 352); --tier-plat-2: oklch(56% 0.19 354);
+  --font-display: var(--font-messiri), var(--font-plex), ui-serif, serif; --font-body: var(--font-plex), ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-body);
+  --radius-card: 14px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: 0 1px 2px oklch(20% 0.01 350 / 0.05);
+  --tracking-display: 0em;
+  --display-weight: 700;
+}
+:root {
+  /* Status chips and the Google Wallet mark (the mark keeps Google's own colours, as tokens) */
+  --status-pending-paper: oklch(93% 0.05 85); --status-pending-ink: oklch(38% 0.07 70);
+  --status-confirmed-paper: var(--brand-50); --status-confirmed-ink: var(--brand-800);
+  --status-done-paper: var(--color-success-paper); --status-done-ink: oklch(38% 0.1 150);
+  --status-cancelled-paper: var(--color-paper-3); --status-cancelled-ink: var(--color-ink-2);
+  --gwallet-blue: oklch(61% 0.19 260); --gwallet-green: oklch(62% 0.16 150); --gwallet-yellow: oklch(84% 0.17 85); --gwallet-red: oklch(60% 0.21 28);
+  --gwallet-bg: oklch(18% 0.005 260); --gwallet-bg-hover: oklch(30% 0.005 260); --gwallet-ink: oklch(99% 0.005 260);
+  --veil-12: color-mix(in oklab, var(--color-surface) 12%, transparent);
+  --veil-22: color-mix(in oklab, var(--color-surface) 22%, transparent);
+  --shade-80: color-mix(in oklab, var(--brand-900) 82%, transparent);
+  --shade-20: color-mix(in oklab, var(--brand-900) 20%, transparent);
+}

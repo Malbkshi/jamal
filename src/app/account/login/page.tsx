@@ -54,11 +54,11 @@ function LoginForm() {
       <button className="btn-primary w-full" disabled={busy}>{busy ? 'جارٍ الدخول…' : 'تسجيل الدخول'}</button>
       <p className="text-center text-ink-soft">
         ليس لديك حساب؟{' '}
-        <Link href="/account/register" className="font-semibold text-brand-700 hover:underline">أنشئي حساباً مجاناً</Link>
+        <Link href="/account/register" className="whitespace-nowrap font-semibold text-brand-700 hover:underline">أنشئي حساباً مجاناً</Link>
       </p>
       <p className="text-center text-sm text-ink-muted">
         نسيتِ كلمة المرور؟{' '}
-        <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-700">راسلينا على واتساب</a>{' '}
+        <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-semibold text-brand-700">راسلينا على واتساب</a>{' '}
         وسنساعدك.
       </p>
     </form>

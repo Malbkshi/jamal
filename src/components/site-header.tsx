@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Menu, X, UserRound, CalendarHeart } from 'lucide-react';
+import { Menu, X, UserRound } from 'lucide-react';
 import Logo from './logo';
 import { nav } from '@/lib/site';
 import { useAuth } from './auth-provider';
@@ -30,39 +30,25 @@ export default function SiteHeader() {
 
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
 
-  const accountLink = (
-    <Link
-      href={user ? '/account' : '/account/login'}
-      className="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-4 py-2 text-sm font-semibold text-ink transition hover:border-brand-300 hover:text-brand-700"
-    >
-      <UserRound className="h-4 w-4" />
-      {user ? (
-        <span>
-          حسابي
-          {profile && <span className="mr-1 text-brand-600">· {numberFmt.format(profile.points)} نقطة</span>}
-        </span>
-      ) : (
-        <span>تسجيل الدخول</span>
-      )}
-    </Link>
-  );
+  const accountLabel = user ? (profile ? `حسابي، ${numberFmt.format(profile.points)} نقطة` : 'حسابي') : 'تسجيل الدخول';
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-all ${
-        scrolled ? 'border-b border-line/70 bg-cream/85 backdrop-blur-md' : 'bg-transparent'
+      className={`nav-bar sticky top-0 z-40 border-b transition-[border-color] duration-short ${
+        scrolled ? 'border-line' : 'border-transparent'
       }`}
     >
-      <div className="container flex h-20 items-center justify-between gap-4">
+      <div className="container flex h-[72px] items-center justify-between gap-3 sm:gap-6">
         <Logo />
 
-        <nav className="hidden items-center gap-1 lg:flex" aria-label="القائمة الرئيسية">
+        <nav className="hidden items-center gap-1 xl:flex" aria-label="القائمة الرئيسية">
           {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded-full px-3.5 py-2 text-[15px] font-medium transition ${
-                isActive(item.href) ? 'bg-brand-50 text-brand-700' : 'text-ink-soft hover:text-ink'
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              className={`whitespace-nowrap rounded-full px-3 py-2 text-[15px] transition-colors duration-short hover:text-ink ${
+                isActive(item.href) ? 'font-semibold text-brand-700' : 'text-ink-soft'
               }`}
             >
               {item.label}
@@ -70,56 +56,62 @@ export default function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
-          {accountLink}
-          <Link href="/booking" className="btn-primary btn-sm">
-            <CalendarHeart className="h-4 w-4" />
-            احجزي موعدك
+        <div className="flex items-center gap-2">
+          <Link
+            href={user ? '/account' : '/account/login'}
+            className="hidden items-center gap-2 whitespace-nowrap rounded-full px-3 py-2 text-[15px] text-ink-soft transition-colors duration-short hover:text-ink sm:inline-flex"
+          >
+            <UserRound className="h-4 w-4" aria-hidden="true" />
+            {accountLabel}
           </Link>
+          <Link href="/booking" className="btn-primary btn-sm hidden min-[380px]:inline-flex">
+            احجزي<span className="hidden sm:inline">&nbsp;موعداً</span>
+          </Link>
+          <button
+            type="button"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink transition-colors duration-short hover:bg-paper-2 xl:hidden"
+            onClick={() => setOpen(true)}
+            aria-label="فتح القائمة"
+            aria-expanded={open}
+          >
+            <Menu className="h-6 w-6" />
+          </button>
         </div>
-
-        <button
-          type="button"
-          className="rounded-full p-2 text-ink lg:hidden"
-          onClick={() => setOpen(true)}
-          aria-label="فتح القائمة"
-          aria-expanded={open}
-        >
-          <Menu className="h-7 w-7" />
-        </button>
       </div>
 
-      {/* Mobile drawer */}
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
-          <div className="absolute inset-0 bg-ink/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 right-0 flex w-[86%] max-w-sm flex-col bg-cream p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-label="القائمة">
+          <div className="scrim absolute inset-0" onClick={() => setOpen(false)} />
+          <div className="absolute inset-y-0 right-0 flex w-[86%] max-w-sm flex-col bg-paper p-6">
             <div className="flex items-center justify-between">
               <Logo />
-              <button type="button" onClick={() => setOpen(false)} className="rounded-full p-2" aria-label="إغلاق القائمة">
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-paper-2"
+                aria-label="إغلاق القائمة"
+              >
                 <X className="h-6 w-6" />
               </button>
             </div>
-            <nav className="mt-8 flex flex-col gap-1">
+            <nav className="mt-8 flex flex-col" aria-label="القائمة الرئيسية">
               {nav.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-xl px-4 py-3 text-lg font-medium ${
-                    isActive(item.href) ? 'bg-brand-50 text-brand-700' : 'text-ink'
-                  }`}
+                  aria-current={isActive(item.href) ? 'page' : undefined}
+                  className={`border-b border-line py-4 text-lg ${isActive(item.href) ? 'font-semibold text-brand-700' : 'text-ink'}`}
                 >
                   {item.label}
                 </Link>
               ))}
-            </nav>
-            <div className="mt-auto flex flex-col gap-3">
-              {accountLink}
-              <Link href="/booking" className="btn-primary">
-                <CalendarHeart className="h-5 w-5" />
-                احجزي موعدك
+              <Link href={user ? '/account' : '/account/login'} className="border-b border-line py-4 text-lg text-ink">
+                {accountLabel}
               </Link>
-            </div>
+            </nav>
+            <Link href="/booking" className="btn-primary mt-auto">
+              احجزي موعداً
+            </Link>
           </div>
         </div>
       )}

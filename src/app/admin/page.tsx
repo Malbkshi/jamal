@@ -71,7 +71,7 @@ export default function AdminPage() {
 
   return (
     <div className="min-h-screen bg-cream">
-      <header className="sticky top-0 z-30 border-b border-line bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-paper">
         <div className="container flex h-16 items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3">
             <Image src="/images/logo.png" alt="" width={1133} height={952} className="h-10 w-auto" />
@@ -115,7 +115,7 @@ export default function AdminPage() {
 
 function StatCard({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
   return (
-    <div className={`card p-5 ${highlight ? 'border-amber-300 bg-amber-50' : ''}`}>
+    <div className={`card p-5 ${highlight ? 'border-accent bg-brand-50' : ''}`}>
       <p className="font-display text-3xl font-bold">{numberFmt.format(value)}</p>
       <p className="text-sm text-ink-soft">{label}</p>
     </div>
@@ -222,23 +222,23 @@ function BookingsAdmin({ onChange }: { onChange: () => void }) {
                       <span className={`chip ${st.cls}`}>{st.label}</span>
                       {member && (
                         <span className={`chip ${tierFor(member.lifetime_points).badge}`}>
-                          <UserCheck className="h-3.5 w-3.5" /> عضوة {tierFor(member.lifetime_points).name} · {numberFmt.format(member.points)} نقطة
+                          <UserCheck className="h-3.5 w-3.5" /> عضوة {tierFor(member.lifetime_points).name}، {numberFmt.format(member.points)} نقطة
                         </span>
                       )}
                     </div>
                     <p className="mt-1 text-sm text-ink-soft">
-                      <a href={waLink(b.phone_number)} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 font-medium text-emerald-700 hover:underline">
+                      <a href={waLink(b.phone_number)} target="_blank" rel="noopener noreferrer" dir="ltr" className="inline-flex items-center gap-1 font-medium text-[color:var(--status-done-ink)] hover:underline">
                         <MessageCircle className="h-3.5 w-3.5" /> {formatPhone(b.phone_number)}
                       </a>
                     </p>
-                    <p className="mt-2">{(b.service_ids ?? []).map(serviceTitle).join('، ') || '—'}</p>
+                    <p className="mt-2">{(b.service_ids ?? []).map(serviceTitle).join('، ') || 'لا توجد خدمات'}</p>
                     {b.notes && <p className="mt-1 text-sm text-ink-muted">ملاحظة: {b.notes}</p>}
                   </div>
                   <div className="text-left">
                     <p className="font-bold">{new Date(b.booking_date + 'T00:00').toLocaleDateString('ar-LY', { weekday: 'short', day: 'numeric', month: 'short' })}</p>
                     <p className="text-sm text-ink-soft">{formatSlot(b.booking_time)}</p>
                     {b.status === 'completed' ? (
-                      <p className="mt-1 text-sm text-ink-soft">دفعت {b.amount_paid} د.ل · <span className="text-gold">+{b.points_awarded} نقطة</span></p>
+                      <p className="mt-1 text-sm text-ink-soft">دفعت {b.amount_paid} د.ل، <span className="text-gold">+{b.points_awarded} نقطة</span></p>
                     ) : (
                       b.estimated_price != null && <p className="mt-1 text-sm text-ink-muted">تقريباً {b.estimated_price} د.ل</p>
                     )}
@@ -246,14 +246,14 @@ function BookingsAdmin({ onChange }: { onChange: () => void }) {
                 </div>
 
                 {open && completing !== b.id && (
-                  <div className="mt-4 flex flex-wrap gap-2 border-t border-line/70 pt-4">
+                  <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
                     {b.status === 'pending' && (
                       <button className="btn-outline btn-sm" onClick={() => setStatus(b.id, 'confirmed')}><Check className="h-4 w-4" /> تأكيد الموعد</button>
                     )}
                     <button className="btn-primary btn-sm" onClick={() => { setCompleting(b.id); setAmount(String(b.estimated_price ?? '')); setMsg(null); }}>
                       <Sparkles className="h-4 w-4" /> تمت الزيارة
                     </button>
-                    <button className="btn-ghost btn-sm text-red-700" onClick={() => { if (confirm('إلغاء هذا الحجز؟')) setStatus(b.id, 'cancelled'); }}>
+                    <button className="btn-ghost btn-sm text-error" onClick={() => { if (confirm('إلغاء هذا الحجز؟')) setStatus(b.id, 'cancelled'); }}>
                       <X className="h-4 w-4" /> إلغاء
                     </button>
                   </div>
@@ -268,7 +268,7 @@ function BookingsAdmin({ onChange }: { onChange: () => void }) {
                     <p className="pb-3 text-sm text-ink-soft">
                       {member
                         ? `ستحصل على ${numberFmt.format(pointsFor(Number(amount) || 0, member.lifetime_points))} نقطة`
-                        : 'ليست عضوة — لن تُضاف نقاط (ستُربط تلقائياً إذا كان رقمها مسجلاً)'}
+                        : 'ليست عضوة، لن تُضاف نقاط (ستُربط تلقائياً إذا كان رقمها مسجلاً)'}
                     </p>
                     <div className="flex gap-2 pb-0.5">
                       <button className="btn-primary btn-sm" onClick={() => complete(b)}>تأكيد</button>
@@ -396,7 +396,7 @@ function CustomerDetail({ profile, onChange }: { profile: Profile; onChange: () 
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-xl font-bold">{profile.full_name}</p>
-          <a href={waLink(profile.phone)} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-sm text-emerald-700 hover:underline">{formatPhone(profile.phone)}</a>
+          <a href={waLink(profile.phone)} target="_blank" rel="noopener noreferrer" dir="ltr" className="text-sm text-[color:var(--status-done-ink)] hover:underline">{formatPhone(profile.phone)}</a>
         </div>
         <span className={`chip ${tier.badge}`}>{tier.name}</span>
       </div>
@@ -407,7 +407,7 @@ function CustomerDetail({ profile, onChange }: { profile: Profile; onChange: () 
       </dl>
       <p className="mt-3 text-xs text-ink-muted">
         عضوة منذ {dateFmt.format(new Date(profile.created_at))}
-        {profile.birthday && ` · عيد الميلاد ${new Date(profile.birthday).toLocaleDateString('ar-LY', { day: 'numeric', month: 'long' })}`}
+        {profile.birthday && `، عيد الميلاد ${new Date(profile.birthday).toLocaleDateString('ar-LY', { day: 'numeric', month: 'long' })}`}
       </p>
 
       <form onSubmit={adjust} className="mt-6 space-y-3 border-t border-line pt-5">
@@ -426,7 +426,7 @@ function CustomerDetail({ profile, onChange }: { profile: Profile; onChange: () 
           {txns.map((t) => (
             <li key={t.id} className="flex justify-between gap-2 text-sm">
               <span className="text-ink-soft">{t.description} <span className="text-ink-muted">· {dateFmt.format(new Date(t.created_at))}</span></span>
-              <span dir="ltr" className={`font-bold ${t.points >= 0 ? 'text-emerald-700' : 'text-brand-700'}`}>{t.points >= 0 ? '+' : ''}{t.points}</span>
+              <span dir="ltr" className={`font-bold ${t.points >= 0 ? 'text-[color:var(--status-done-ink)]' : 'text-brand-700'}`}>{t.points >= 0 ? '+' : ''}{t.points}</span>
             </li>
           ))}
           {txns.length === 0 && <li className="text-sm text-ink-muted">لا توجد حركات.</li>}
@@ -487,9 +487,9 @@ function CodesAdmin({ onChange }: { onChange: () => void }) {
           {rows.map((r) => (
             <div key={r.id} className="card flex flex-wrap items-center justify-between gap-4 p-5">
               <div>
-                <p dir="ltr" className="text-right font-mono text-xl font-bold tracking-widest text-brand-700">{r.code}</p>
+                <p dir="ltr" className="text-right font-mono text-xl font-bold text-brand-700">{r.code}</p>
                 <p className="font-semibold">{r.reward_title}</p>
-                <p className="text-sm text-ink-muted">{r.profiles?.full_name} · {dateFmt.format(new Date(r.created_at))}</p>
+                <p className="text-sm text-ink-muted">{r.profiles?.full_name}، {dateFmt.format(new Date(r.created_at))}</p>
               </div>
               {r.status === 'pending' ? (
                 <div className="flex gap-2">
@@ -497,7 +497,7 @@ function CodesAdmin({ onChange }: { onChange: () => void }) {
                   <button className="btn-ghost btn-sm" onClick={() => act(r, 'cancelled')}>إلغاء</button>
                 </div>
               ) : (
-                <span className={`chip ${r.status === 'used' ? 'bg-emerald-50 text-emerald-800' : 'bg-zinc-100 text-zinc-600'}`}>
+                <span className={`chip ${r.status === 'used' ? 'bg-[var(--status-done-paper)] text-[color:var(--status-done-ink)]' : 'bg-[var(--status-cancelled-paper)] text-[color:var(--status-cancelled-ink)]'}`}>
                   {r.status === 'used' ? 'مستخدم' : 'ملغي'}
                 </span>
               )}

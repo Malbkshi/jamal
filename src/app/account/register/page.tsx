@@ -71,14 +71,14 @@ function RegisterForm() {
         <label htmlFor="ref" className="field-label">
           كود الدعوة <span className="font-normal text-ink-muted">(اختياري)</span>
         </label>
-        <input id="ref" className="field text-left font-mono uppercase tracking-widest" dir="ltr" maxLength={6}
+        <input id="ref" className="field text-left font-mono" dir="ltr" maxLength={6}
           value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} />
       </div>
       <label className="flex items-start gap-3 text-sm text-ink-soft">
         <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-4 w-4 accent-brand-600" />
         <span>
           أوافق على{' '}
-          <Link href="/loyalty#terms" className="font-semibold text-brand-700 hover:underline" target="_blank">شروط نادي الجمال</Link>{' '}
+          <Link href="/loyalty#terms" className="whitespace-nowrap font-semibold text-brand-700 hover:underline" target="_blank">شروط نادي الجمال</Link>{' '}
           وعلى تواصل المركز معي بخصوص مواعيدي وعروضي.
         </span>
       </label>
@@ -88,7 +88,7 @@ function RegisterForm() {
       </button>
       <p className="text-center text-ink-soft">
         لديك حساب؟{' '}
-        <Link href="/account/login" className="font-semibold text-brand-700 hover:underline">سجّلي الدخول</Link>
+        <Link href="/account/login" className="whitespace-nowrap font-semibold text-brand-700 hover:underline">سجّلي الدخول</Link>
       </p>
     </form>
   );
@@ -96,7 +96,7 @@ function RegisterForm() {
 
 export default function RegisterPage() {
   return (
-    <AuthShell title="انضمي إلى نادي الجمال" lead="حساب مجاني برقم هاتفك — اجمعي النقاط من أول زيارة.">
+    <AuthShell title="انضمي إلى نادي الجمال" lead="حساب مجاني برقم هاتفك، اجمعي النقاط من أول زيارة.">
       <Suspense>
         <RegisterForm />
       </Suspense>

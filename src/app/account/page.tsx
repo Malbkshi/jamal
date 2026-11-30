@@ -133,7 +133,7 @@ function AccountDashboard() {
             <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-blush">
               <div className="h-full rounded-full bg-gradient-to-l from-brand-500 to-gold" style={{ width: `${progress}%` }} />
             </div>
-            <p className="mt-3 text-sm text-ink-muted">تكسبين {tier.multiplier}× نقطة لكل دينار. {tier.perks.slice(1).join(' · ')}</p>
+            <p className="mt-3 text-sm text-ink-muted">تكسبين {tier.multiplier}× نقطة لكل دينار. {tier.perks.slice(1).join('، ')}</p>
           </div>
           <Stat icon={CalendarDays} label="مواعيد قادمة" value={upcoming.length} onClick={() => setTab('bookings')} />
           <Stat icon={Ticket} label="أكواد جاهزة للاستخدام" value={activeCodes.length} onClick={() => setTab('rewards')} />
@@ -198,7 +198,7 @@ function RewardsTab({ rewards, redemptions, balance, onChange }: {
     setBusy(false);
     setConfirming(null);
     if (error) return setMsg({ ok: false, text: friendlyError(error) });
-    setMsg({ ok: true, text: `تم! كود مكافأتك: ${(data as Redemption).code} — اعرضيه في المركز عند زيارتك.` });
+    setMsg({ ok: true, text: `تم! كود مكافأتك: ${(data as Redemption).code} ، اعرضيه في المركز عند زيارتك.` });
     await onChange();
     syncWalletCard();
   }
@@ -212,10 +212,10 @@ function RewardsTab({ rewards, redemptions, balance, onChange }: {
           <h2 className="text-xl font-bold">أكوادك الجاهزة</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {redemptions.filter((r) => r.status === 'pending').map((r) => (
-              <div key={r.id} className="relative overflow-hidden rounded-xl2 border-2 border-dashed border-brand-300 bg-brand-50/60 p-5">
+              <div key={r.id} className="relative overflow-hidden rounded-xl2 border-2 border-dashed border-brand-300 bg-brand-50 p-5">
                 <p className="font-bold">{r.reward_title}</p>
-                <p dir="ltr" className="mt-3 text-right font-mono text-2xl font-bold tracking-widest text-brand-700">{r.code}</p>
-                <p className="mt-2 text-xs text-ink-muted">اعرضي هذا الكود في الاستقبال · {dateFmt.format(new Date(r.created_at))}</p>
+                <p dir="ltr" className="mt-3 text-right font-mono text-2xl font-bold text-brand-700">{r.code}</p>
+                <p className="mt-2 text-xs text-ink-muted">اعرضي هذا الكود في الاستقبال، {dateFmt.format(new Date(r.created_at))}</p>
               </div>
             ))}
           </div>
@@ -234,7 +234,7 @@ function RewardsTab({ rewards, redemptions, balance, onChange }: {
               return (
                 <div key={r.id} className="card flex flex-col p-6">
                   <div className="flex items-start justify-between gap-3">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gold-light/50 text-gold"><Gift className="h-5 w-5" /></span>
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gold-light text-gold"><Gift className="h-5 w-5" /></span>
                     <span className="chip bg-blush text-brand-800">{numberFmt.format(r.points_cost)} نقطة</span>
                   </div>
                   <p className="mt-4 text-lg font-bold">{r.title}</p>
@@ -272,7 +272,7 @@ function RewardsTab({ rewards, redemptions, balance, onChange }: {
             {redemptions.filter((r) => r.status !== 'pending').map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
                 <span>{r.reward_title}</span>
-                <span className="text-ink-muted">{r.status === 'used' ? 'تم الاستخدام' : 'ملغاة'} · {dateFmt.format(new Date(r.created_at))}</span>
+                <span className="text-ink-muted">{r.status === 'used' ? 'تم الاستخدام' : 'ملغاة'}، {dateFmt.format(new Date(r.created_at))}</span>
               </li>
             ))}
           </ul>
@@ -313,17 +313,17 @@ function BookingsTab({ bookings, onChange }: { bookings: Booking[]; onChange: ()
               <div>
                 <p className="font-bold">{(b.service_ids ?? []).map(serviceTitle).join('، ') || 'موعد'}</p>
                 <p className="text-sm text-ink-soft">
-                  {new Date(b.booking_date + 'T00:00').toLocaleDateString('ar-LY', { weekday: 'long' })} · {formatSlot(b.booking_time)}
+                  {new Date(b.booking_date + 'T00:00').toLocaleDateString('ar-LY', { weekday: 'long' })}، {formatSlot(b.booking_time)}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-3">
               {b.status === 'completed' && b.points_awarded > 0 && (
-                <span className="chip bg-gold-light/50 text-ink"><Sparkles className="h-3.5 w-3.5 text-gold" /> +{numberFmt.format(b.points_awarded)}</span>
+                <span className="chip bg-gold-light text-ink"><Sparkles className="h-3.5 w-3.5 text-gold" /> +{numberFmt.format(b.points_awarded)}</span>
               )}
               <span className={`chip ${st.cls}`}>{st.label}</span>
               {(b.status === 'pending' || b.status === 'confirmed') && (
-                <button onClick={() => cancel(b.id)} className="text-sm font-semibold text-ink-muted hover:text-red-700">إلغاء</button>
+                <button onClick={() => cancel(b.id)} className="text-sm font-semibold text-ink-muted hover:text-error">إلغاء</button>
               )}
             </div>
           </div>
@@ -345,9 +345,9 @@ function HistoryTab({ txns }: { txns: Txn[] }) {
         <li key={t.id} className="flex items-center justify-between gap-4 px-5 py-4">
           <div>
             <p className="font-semibold">{t.description || kindLabel[t.kind]}</p>
-            <p className="text-sm text-ink-muted">{kindLabel[t.kind]} · {dateFmt.format(new Date(t.created_at))}</p>
+            <p className="text-sm text-ink-muted">{kindLabel[t.kind]}، {dateFmt.format(new Date(t.created_at))}</p>
           </div>
-          <span dir="ltr" className={`font-display text-lg font-bold ${t.points >= 0 ? 'text-emerald-700' : 'text-brand-700'}`}>
+          <span dir="ltr" className={`font-display text-lg font-bold ${t.points >= 0 ? 'text-[color:var(--status-done-ink)]' : 'text-brand-700'}`}>
             {t.points >= 0 ? '+' : ''}{numberFmt.format(t.points)}
           </span>
         </li>
@@ -370,7 +370,7 @@ function InviteTab({ code }: { code: string }) {
       </div>
       <div className="space-y-3">
         <p className="text-sm text-ink-muted">كود الدعوة الخاص بك</p>
-        <p dir="ltr" className="rounded-xl bg-blush py-4 text-center font-mono text-3xl font-bold tracking-[0.3em] text-brand-700">{code}</p>
+        <p dir="ltr" className="rounded-xl bg-blush py-4 text-center font-mono text-3xl font-bold text-brand-700">{code}</p>
         <div className="flex gap-2">
           <button
             className="btn-outline btn-sm flex-1"
@@ -380,7 +380,7 @@ function InviteTab({ code }: { code: string }) {
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? 'تم النسخ' : 'نسخ الرابط'}
           </button>
-          <a className="btn btn-sm flex-1 bg-[#25D366] text-white hover:brightness-95" target="_blank" rel="noopener noreferrer"
+          <a className="btn btn-sm flex-1 bg-whatsapp text-whatsapp-ink hover:bg-brand-50" target="_blank" rel="noopener noreferrer"
             href={`https://wa.me/?text=${encodeURIComponent(message)}`}>
             <MessageCircle className="h-4 w-4" /> مشاركة واتساب
           </a>

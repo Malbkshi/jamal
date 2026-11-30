@@ -11,9 +11,7 @@ import { site } from '@/lib/site';
 
 const plex = localFont({
   src: [
-    { path: '../../public/Fonts/IBMPlexSansArabic-Light.ttf', weight: '300' },
     { path: '../../public/Fonts/IBMPlexSansArabic-Regular.ttf', weight: '400' },
-    { path: '../../public/Fonts/IBMPlexSansArabic-Medium.ttf', weight: '500' },
     { path: '../../public/Fonts/IBMPlexSansArabic-SemiBold.ttf', weight: '600' },
     { path: '../../public/Fonts/IBMPlexSansArabic-Bold.ttf', weight: '700' },
   ],
@@ -23,8 +21,8 @@ const plex = localFont({
 
 const display = El_Messiri({
   subsets: ['arabic', 'latin'],
-  weight: ['500', '600', '700'],
-  variable: '--font-display',
+  weight: ['700'],
+  variable: '--font-messiri',
   display: 'swap',
 });
 
@@ -42,7 +40,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
   openGraph: {
     title: 'مركز منال الجمال',
-    description: 'عناية بالبشرة وإزالة الشعر بالليزر في طرابلس — مع نادي الجمال لمكافأة عميلاتنا.',
+    description: 'عناية بالبشرة وإزالة الشعر بالليزر في طرابلس، مع نادي الجمال لمكافأة عميلاتنا.',
     url: site.url,
     siteName: site.name,
     locale: 'ar_LY',
@@ -51,7 +49,9 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: '#FBF6F3' };
+const HALLMARK_SLOTS = 'window.hallmarkSlots = (m) => { for (const [k, v] of Object.entries(m)) { const s = document.querySelector(`[data-slot="${k}"]`); if (!s) continue; const im = new Image(); im.src = typeof v === \'string\' ? v : v.src; im.alt = (typeof v === \'object\' && v.alt) || s.dataset.alt || \'\'; s.querySelectorAll(\':scope > img\').forEach((o) => o.remove()); s.prepend(im); } };\ndocument.querySelectorAll(\'[data-slot] img\').forEach((i) => { if (i.complete && !i.naturalWidth) i.remove(); else i.addEventListener(\'error\', () => i.remove(), { once: true }); });';
+
+export const viewport: Viewport = { themeColor: '#fbf6f8' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -64,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <WhatsAppButton />
           <InstallPrompt />
         </AuthProvider>
+        <script dangerouslySetInnerHTML={{ __html: HALLMARK_SLOTS }} />
       </body>
     </html>
   );

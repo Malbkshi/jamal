@@ -1,9 +1,8 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { services } from '@/data/services';
 import ServiceCard from '@/components/service-card';
 import PageHero from '@/components/page-hero';
-import Link from 'next/link';
-import { Sparkles } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'خدماتنا',
@@ -14,18 +13,17 @@ export default function ServicesPage() {
   return (
     <>
       <PageHero
-        eyebrow="خدماتنا"
-        title="علاجات بأحدث التقنيات"
-        lead="اختاري الخدمة المناسبة لكِ. كل دينار تدفعينه يمنحك نقطة على الأقل في نادي الجمال."
+        title="سبعة علاجات، بأسعار واضحة"
+        lead="اختاري العلاج المناسب لبشرتك. كل دينار تدفعينه يُضاف نقطةً في نادي الجمال."
       >
-        <Link href="/loyalty" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline">
-          <Sparkles className="h-4 w-4" /> كيف تعمل النقاط؟
+        <Link href="/loyalty" className="link mt-6 inline-block">
+          كيف تعمل النقاط
         </Link>
       </PageHero>
-      <section className="section pt-12">
-        <div className="container grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {services.map((s) => (
-            <ServiceCard key={s.id} service={s} />
+      <section style={{ paddingBlock: 'var(--section-gap-s)' }}>
+        <div className="container grid gap-8 md:grid-cols-2">
+          {services.map((s, i) => (
+            <ServiceCard key={s.id} service={s} lead={i === 0} />
           ))}
         </div>
       </section>

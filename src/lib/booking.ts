@@ -9,10 +9,10 @@ export function formatSlot(t: string) {
 export type BookingStatus = 'pending' | 'confirmed' | 'completed' | 'cancelled';
 
 export const bookingStatus: Record<BookingStatus, { label: string; cls: string }> = {
-  pending: { label: 'بانتظار التأكيد', cls: 'bg-amber-50 text-amber-800' },
-  confirmed: { label: 'مؤكد', cls: 'bg-sky-50 text-sky-800' },
-  completed: { label: 'مكتمل', cls: 'bg-emerald-50 text-emerald-800' },
-  cancelled: { label: 'ملغي', cls: 'bg-zinc-100 text-zinc-600' },
+  pending: { label: 'بانتظار التأكيد', cls: 'bg-[var(--status-pending-paper)] text-[color:var(--status-pending-ink)]' },
+  confirmed: { label: 'مؤكد', cls: 'bg-[var(--status-confirmed-paper)] text-[color:var(--status-confirmed-ink)]' },
+  completed: { label: 'مكتمل', cls: 'bg-[var(--status-done-paper)] text-[color:var(--status-done-ink)]' },
+  cancelled: { label: 'ملغي', cls: 'bg-[var(--status-cancelled-paper)] text-[color:var(--status-cancelled-ink)]' },
 };
 
 export interface Booking {

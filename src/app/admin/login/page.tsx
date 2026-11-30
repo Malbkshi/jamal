@@ -32,7 +32,7 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-blush/60 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-paper-2 p-4">
       <form onSubmit={submit} className="card w-full max-w-sm space-y-5 p-8">
         <div className="text-center">
           <Image src="/images/logo.png" alt="" width={1133} height={952} className="mx-auto h-16 w-auto" />

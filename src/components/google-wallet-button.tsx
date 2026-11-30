@@ -42,17 +42,17 @@ export default function GoogleWalletButton() {
       <button
         onClick={add}
         disabled={busy}
-        className="flex w-full items-center justify-center gap-3 rounded-full bg-black px-5 py-3 text-white transition hover:bg-zinc-800 disabled:opacity-60"
+        className="flex w-full items-center justify-center gap-3 rounded-full bg-[var(--gwallet-bg)] px-5 py-3 text-[color:var(--gwallet-ink)] transition hover:bg-[var(--gwallet-bg-hover)] disabled:opacity-60"
       >
         <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden="true">
-          <path fill="#4285F4" d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5V9H3z" />
-          <path fill="#34A853" d="M3 9h18v3H3z" />
-          <path fill="#FBBC04" d="M3 12h18v3H3z" />
-          <path fill="#EA4335" d="M3 15h18v1.5A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z" />
+          <path fill="var(--gwallet-blue)" d="M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5V9H3z" />
+          <path fill="var(--gwallet-green)" d="M3 9h18v3H3z" />
+          <path fill="var(--gwallet-yellow)" d="M3 12h18v3H3z" />
+          <path fill="var(--gwallet-red)" d="M3 15h18v1.5A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5z" />
         </svg>
         <span className="text-[15px] font-semibold">{busy ? 'جارٍ التجهيز…' : 'أضيفي البطاقة إلى Google Wallet'}</span>
       </button>
-      {error && <p className="mt-2 text-center text-sm text-red-700">{error}</p>}
+      {error && <p className="mt-2 text-center text-sm text-error">{error}</p>}
     </div>
   );
 }

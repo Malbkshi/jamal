@@ -27,6 +27,16 @@ export default function InstallPrompt() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
   const [mode, setMode] = useState<'hidden' | 'android' | 'ios'>('hidden');
   const [showIosSteps, setShowIosSteps] = useState(false);
+  // Wait until the visitor has scrolled past the first screen (or 30s) so the prompt never covers the hero.
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    const go = () => setReady(true);
+    const onScroll = () => { if (window.scrollY > window.innerHeight * 0.8) go(); };
+    const t = setTimeout(go, 30000);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { clearTimeout(t); window.removeEventListener('scroll', onScroll); };
+  }, []);
 
   // Register the service worker once.
   useEffect(() => {
@@ -64,7 +74,7 @@ export default function InstallPrompt() {
     };
   }, []);
 
-  if (mode === 'hidden' || pathname.startsWith('/admin')) return null;
+  if (mode === 'hidden' || !ready || pathname.startsWith('/admin')) return null;
 
   const dismiss = () => {
     try {
@@ -84,7 +94,7 @@ export default function InstallPrompt() {
 
   return (
     <div className="fixed inset-x-3 bottom-3 z-50 sm:inset-x-auto sm:right-5 sm:w-96" role="dialog" aria-label="تثبيت التطبيق">
-      <div className="card p-4 shadow-lift">
+      <div className="card p-4">
         <div className="flex items-start gap-3">
           <Image src="/icons/icon-192.png" alt="" width={48} height={48} className="h-12 w-12 shrink-0 rounded-xl border border-line" />
           <div className="min-w-0 flex-1">
@@ -111,7 +121,7 @@ export default function InstallPrompt() {
               <li className="flex items-center gap-3">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">1</span>
                 <span>
-                  اضغطي زر المشاركة <Share className="mx-1 inline h-4 w-4 text-sky-600" /> أسفل الشاشة
+                  اضغطي زر المشاركة <Share className="mx-1 inline h-4 w-4 text-brand-700" /> أسفل الشاشة
                 </span>
               </li>
               <li className="flex items-center gap-3">
@@ -122,7 +132,7 @@ export default function InstallPrompt() {
               </li>
               <li className="flex items-center gap-3">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white">3</span>
-                <span>اضغطي «إضافة» — وسيظهر التطبيق على شاشتك</span>
+                <span>اضغطي «إضافة»، وسيظهر التطبيق على شاشتك</span>
               </li>
             </ol>
           ) : (

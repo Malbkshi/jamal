@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Gift } from 'lucide-react';
 import PageHero from '@/components/page-hero';
 import { site } from '@/lib/site';
 
@@ -25,31 +24,37 @@ export default function EsthemaxPage() {
   return (
     <>
       <PageHero
-        eyebrow="شريكنا"
         title="منتجات Esthemax"
         lead="منتجات وأقنعة احترافية من كندا للعناية بالبشرة، نستخدمها في جلساتنا ونوفرها لكِ للاستخدام المنزلي."
       >
-        <Image src="/images/esthemax/esthemax_logo.png" alt="Esthemax" width={200} height={60} className="mt-8 h-10 w-auto" />
+        <Image src="/images/esthemax/esthemax_logo.png" alt="Esthemax" width={200} height={60} className="mt-10 h-10 w-auto" />
       </PageHero>
-      <section className="section pt-12">
+      <section style={{ paddingBlock: 'var(--section-gap-s)' }}>
         <div className="container">
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4">
+          <ul className="m-0 grid list-none grid-cols-2 gap-x-6 gap-y-10 p-0 md:grid-cols-4 md:gap-x-8">
             {products.map((p) => (
-              <div key={p.name} className="card overflow-hidden">
-                <div className="relative aspect-square bg-white">
-                  <Image src={p.image} alt={p.name} fill sizes="(max-width:768px) 50vw, 300px" className="object-contain p-2" />
+              <li key={p.name}>
+                <div className="relative aspect-square overflow-hidden rounded-card bg-surface">
+                  <Image src={p.image} alt={p.name} fill sizes="(max-width:768px) 50vw, 320px" className="object-contain p-2" />
                 </div>
-                <p dir="ltr" className="border-t border-line/70 px-4 py-3 text-center font-semibold">{p.name}</p>
-              </div>
+                <p dir="ltr" className="mt-4 text-right font-semibold">
+                  {p.name}
+                </p>
+              </li>
             ))}
-          </div>
-          <div className="mt-12 flex flex-col items-center gap-4 rounded-xl2 bg-gold-light/30 p-8 text-center">
-            <Gift className="h-8 w-8 text-gold" />
-            <p className="text-xl font-bold">هل تعلمين؟ يمكنك الحصول على منتج Esthemax مقابل نقاطك في نادي الجمال.</p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Link href="/loyalty" className="btn-primary btn-sm">اعرفي المزيد</Link>
-              <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="btn-outline btn-sm">اسألي عن التوفر</a>
-            </div>
+          </ul>
+        </div>
+      </section>
+      <section className="bg-paper-2" style={{ paddingBlock: 'var(--section-gap-s)' }}>
+        <div className="container grid items-end gap-10 lg:grid-cols-[7fr_5fr]">
+          <h2 className="text-section font-bold">منتج Esthemax هدية مقابل نقاطك في نادي الجمال</h2>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/loyalty" className="btn-primary">
+              عن نادي الجمال
+            </Link>
+            <a href={site.whatsapp} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+              اسألي عن التوفر
+            </a>
           </div>
         </div>
       </section>

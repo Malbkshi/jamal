@@ -1,43 +1,72 @@
+/* Hallmark · shape: Long Document (a booking house: room, treatment menu, club, visit) · genre: editorial · theme: brand · redesign: full · job: book
+ * paper: oklch(97.6% 0.008 350) · accent: oklch(49.7% 0.176 354.7) · display: El Messiri · body: IBM Plex Sans Arabic · hero: Settled · nav: edge-aligned (logo mark, links, one action) · footer: mast (wordmark over the links and the visit facts) · signature: the treatment menu set as a price list, every row bookable
+ * axes: light/roman-serif/chromatic-magenta · posture: Restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V3 · weakest: E (no photographs of the real centre beyond the treatment room and service shots), kept every picture in a data-slot the owner can replace */
+/* Hallmark · waive 8 · redesign keeps the owner's content order (services, Esthemax, club, about, contact) · recomposed as menu rows, a split, a steps-and-table band, a statement and visit rows, none of them the hero-features-CTA template */
+/* Hallmark · dropped three testimonials (مريم أحمد, نور الشمري, سارة محمد) · not confirmed by the owner, 46a · dropped the sample membership card in the hero (invented points and code), its label went with it · 47c */
+/* Hallmark · dropped /contact, https://maps.app.goo.gl/9eSQqZo6Km4k47b47, https://wa.me/218924275555, tel:+218924275555 · src/components/footer.tsx was never rendered by any page; every one of these links stays live in site-footer.tsx and the home page */
+/* Hallmark · dropped عضوة نادي الجمال, https://facebook.com, https://instagram.com · the sample card label is gone with the card, and the two bare social links pointed at the networks' home pages, not the centre (its Instagram stays as instagram.com/manaljcenter) */
+@import "./tokens.css";
+@import "./base.css" layer(base);
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+.bg-night :focus-visible { outline-color: var(--brand-200); }
+
 @layer base {
   html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
-  body { @apply bg-cream text-ink font-sans antialiased; }
+  body { @apply bg-paper text-ink font-sans antialiased; }
   h1, h2, h3, h4 { @apply font-display text-ink; }
-  ::selection { @apply bg-brand-200 text-brand-900; }
-  :focus-visible { @apply outline-none ring-2 ring-brand-400 ring-offset-2 ring-offset-cream; }
+  input, textarea, select { caret-color: var(--color-accent); }
 }
 
 @layer components {
+  /* Controls: one primary recipe, 48px tall, eight states */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-base font-semibold
-      transition-all duration-200 disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap;
+    @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-base font-semibold whitespace-nowrap
+      transition-colors duration-short ease-out;
   }
-  .btn-sm { @apply px-4 py-2 text-sm; }
-  .btn-primary { @apply btn bg-brand-600 text-white shadow-soft hover:bg-brand-700 hover:shadow-lift; }
-  .btn-outline { @apply btn border border-brand-300 text-brand-700 bg-white/60 hover:bg-brand-50 hover:border-brand-400; }
-  .btn-ghost { @apply btn text-ink-soft hover:bg-blush; }
-  .btn-light { @apply btn bg-white text-brand-700 hover:bg-brand-50; }
+  .btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; transition: none; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled, .btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+  .btn-sm { @apply min-h-[44px] px-4 text-sm; }
+  .btn-primary { @apply btn bg-accent text-accent-ink hover:bg-brand-700 active:bg-brand-800; }
+  .btn-outline { @apply btn border border-field-edge bg-surface text-ink hover:border-ink active:bg-paper-2; }
+  .btn-ghost { @apply btn text-ink-soft hover:bg-paper-2 hover:text-ink active:bg-paper-3; }
+  .btn-light { @apply btn bg-surface text-ink hover:bg-paper-2 active:bg-paper-3; }
 
-  .card { @apply rounded-xl2 bg-white border border-line/70 shadow-soft; }
+  /* Text link: underlined, a colour step on hover */
+  .link { @apply font-semibold text-brand-700 underline decoration-1 underline-offset-4 hover:text-brand-900; }
 
-  .eyebrow { @apply inline-flex items-center gap-2 text-sm font-semibold tracking-wide text-brand-600; }
-  .eyebrow::before { content: ''; @apply block h-px w-6 bg-brand-400; }
+  .card { @apply rounded-card border border-line bg-surface; }
 
-  .section { @apply py-16 md:py-24; }
-  .section-title { @apply font-display text-3xl md:text-4xl font-bold leading-tight text-ink; }
-  .section-lead { @apply mt-4 text-lg leading-8 text-ink-soft max-w-2xl; }
+  .section { padding-block: var(--section-gap); }
+  .section-s { padding-block: var(--section-gap-s); }
+  .section-title { @apply font-display text-section font-bold text-ink; }
+  .section-lead { @apply mt-5 text-lead text-ink-soft; max-width: 52ch; }
 
-  .field-label { @apply mb-1.5 block text-sm font-semibold text-ink; }
+  .field-label { @apply mb-2 block text-sm font-semibold text-ink; }
   .field {
-    @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-ink-muted
-      transition focus:border-brand-400 focus:outline-none focus:ring-4 focus:ring-brand-100;
+    @apply w-full min-h-[48px] rounded-xl border border-field-edge bg-surface px-4 py-3 text-base text-ink placeholder:text-ink-muted
+      transition-colors duration-micro hover:border-ink-soft focus:border-accent focus:outline-none;
   }
+  .field:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 
   .chip { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold; }
 
-  .alert-error { @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800; }
-  .alert-ok { @apply rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800; }
+  .alert-error { @apply rounded-xl border border-error bg-error-paper px-4 py-3 text-sm text-ink; }
+  .alert-ok { @apply rounded-xl border border-success bg-success-paper px-4 py-3 text-sm text-ink; }
+
+  .hairline { border-top: var(--rule-hair) solid var(--color-rule); }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@layer utilities {
+  .scrim { background: color-mix(in oklab, var(--color-ink) 40%, transparent); }
+  .nav-bar { background: var(--color-paper); }
 }

@@ -1,21 +1,20 @@
+/** Banner posture for inner pages: the head and one line, on the page's own paper, a hairline under. */
 export default function PageHero({
-  eyebrow,
   title,
   lead,
   children,
 }: {
+  /** Kept for call sites; no longer rendered (Hallmark 54, the eyebrow). */
   eyebrow?: string;
   title: string;
   lead?: string;
   children?: React.ReactNode;
 }) {
   return (
-    <section className="relative overflow-hidden border-b border-line/60 bg-gradient-to-b from-blush/70 to-cream">
-      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-brand-100/60 blur-3xl" />
-      <div className="container relative py-14 md:py-20">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className="mt-3 text-4xl font-bold md:text-5xl">{title}</h1>
-        {lead && <p className="section-lead">{lead}</p>}
+    <section className="border-b border-line">
+      <div className="container pb-14 pt-16 md:pb-20 md:pt-24">
+        <h1 className="text-display font-bold">{title}</h1>
+        {lead && <p className="lead mt-6 text-ink-soft">{lead}</p>}
         {children}
       </div>
     </section>

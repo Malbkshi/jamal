@@ -1,12 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Gift, Star, UserPlus, CalendarHeart, Users, Cake, ChevronDown } from 'lucide-react';
 import PageHero from '@/components/page-hero';
 import { TIERS, WELCOME_POINTS, REFERRAL_POINTS, numberFmt } from '@/lib/loyalty';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
 export const metadata: Metadata = {
-  title: 'نادي الجمال — برنامج الولاء',
+  title: 'نادي الجمال، برنامج الولاء',
   description: 'اجمعي النقاط مع كل زيارة لمركز منال الجمال واستبدليها بجلسات ومنتجات مجانية.',
 };
 
@@ -26,10 +25,10 @@ async function getRewards() {
 }
 
 const ways = [
-  { icon: UserPlus, title: 'عند التسجيل', points: `${WELCOME_POINTS} نقطة`, text: 'هدية ترحيب فور إنشاء حسابك.' },
-  { icon: CalendarHeart, title: 'مع كل زيارة', points: '1 نقطة / دينار', text: 'تُضاف تلقائياً بعد إتمام الخدمة، وتزيد حسب عضويتك.' },
-  { icon: Users, title: 'دعوة صديقة', points: `${REFERRAL_POINTS} نقطة`, text: 'عندما تزورنا صديقتك لأول مرة بكود الدعوة الخاص بك.' },
-  { icon: Cake, title: 'عيد ميلادك', points: 'هدية', text: 'أضيفي تاريخ ميلادك لنفاجئك بهدية خاصة.' },
+  { title: 'عند التسجيل', points: `${WELCOME_POINTS} نقطة`, text: 'هدية ترحيب فور إنشاء حسابك.' },
+  { title: 'مع كل زيارة', points: 'نقطة لكل دينار', text: 'تُضاف بعد إتمام الخدمة، وتزيد حسب عضويتك.' },
+  { title: 'دعوة صديقة', points: `${REFERRAL_POINTS} نقطة`, text: 'عندما تزورنا صديقتك لأول مرة بكود الدعوة الخاص بك.' },
+  { title: 'عيد ميلادك', points: 'هدية', text: 'أضيفي تاريخ ميلادك لنفاجئك بهدية خاصة.' },
 ];
 
 const faqs = [
@@ -45,97 +44,120 @@ export default async function LoyaltyPage() {
   return (
     <>
       <PageHero
-        eyebrow="برنامج الولاء"
         title="نادي الجمال"
-        lead="طريقتنا لنقول شكراً. اجمعي النقاط مع كل زيارة، ارتقي في العضوية، واستبدلي نقاطك بجلسات ومنتجات مجانية."
+        lead="اجمعي النقاط مع كل زيارة، ارتقي في العضوية، واستبدلي نقاطك بجلسات ومنتجات."
       >
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/account/register" className="btn-primary"><Gift className="h-5 w-5" /> انضمي واحصلي على {WELCOME_POINTS} نقطة</Link>
-          <Link href="/account/login" className="btn-outline">لدي حساب</Link>
+        <div className="mt-10 flex flex-wrap items-center gap-3">
+          <Link href="/account/register" className="btn-primary">
+            انضمي واحصلي على {WELCOME_POINTS} نقطة
+          </Link>
+          <Link href="/account/login" className="btn-ghost">
+            لدي حساب
+          </Link>
         </div>
       </PageHero>
 
-      <section className="section">
-        <div className="container">
-          <h2 className="section-title">كيف تجمعين النقاط</h2>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {ways.map(({ icon: Icon, title, points, text }) => (
-              <div key={title} className="card p-6">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-blush text-brand-600"><Icon className="h-5 w-5" /></span>
-                <p className="mt-4 text-sm font-semibold text-ink-muted">{title}</p>
-                <p className="font-display text-2xl font-bold text-brand-700">{points}</p>
-                <p className="mt-2 leading-7 text-ink-soft">{text}</p>
+      {/* How points are earned, Rows */}
+      <section style={{ paddingBlock: 'var(--section-gap-s)' }}>
+        <div className="container grid gap-12 lg:grid-cols-[4fr_8fr] lg:gap-16">
+          <h2 className="text-section font-bold">أربع طرق لجمع النقاط</h2>
+          <dl className="m-0 border-t border-ink">
+            {ways.map((w) => (
+              <div key={w.title} className="grid gap-2 border-b border-line py-7 md:grid-cols-[12rem_1fr] md:gap-8">
+                <dt className="font-display text-title font-bold">{w.points}</dt>
+                <dd className="m-0">
+                  <span className="block font-semibold text-ink">{w.title}</span>
+                  <span className="mt-1 block text-ink-soft">{w.text}</span>
+                </dd>
               </div>
             ))}
+          </dl>
+        </div>
+      </section>
+
+      {/* Tiers, a table on a change of paper */}
+      <section className="bg-paper-2" style={{ paddingBlock: 'var(--section-gap-s)' }}>
+        <div className="container">
+          <h2 className="text-section font-bold">ثلاث عضويات</h2>
+          <p className="lead mt-5 text-ink-soft">تُحتسب العضوية من مجموع ما جمعتِه منذ انضمامك، والاستبدال لا ينقصها.</p>
+          <div className="mt-12 overflow-x-auto">
+            <table className="w-full min-w-[640px] border-collapse text-right">
+              <caption className="sr-only">مستويات العضوية ومزاياها</caption>
+              <thead>
+                <tr className="text-sm text-ink-muted">
+                  <th scope="col" className="pb-4 font-normal">العضوية</th>
+                  <th scope="col" className="pb-4 font-normal">تبدأ من</th>
+                  <th scope="col" className="pb-4 font-normal">المزايا</th>
+                </tr>
+              </thead>
+              <tbody>
+                {TIERS.map((t) => (
+                  <tr key={t.id} className="border-t border-ink align-top">
+                    <th scope="row" className="py-7 font-display text-title font-bold">{t.name}</th>
+                    <td className="tabular py-7">{t.min === 0 ? 'التسجيل' : `${numberFmt.format(t.min)} نقطة`}</td>
+                    <td className="py-7">
+                      <ul className="m-0 list-none space-y-1 p-0 text-ink-soft">
+                        {t.perks.map((p) => (
+                          <li key={p}>{p}</li>
+                        ))}
+                      </ul>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
 
-      <section className="section bg-white">
-        <div className="container">
-          <h2 className="section-title">مستويات العضوية</h2>
-          <p className="section-lead">كلما جمعتِ نقاطاً أكثر، ارتقت عضويتك وزادت نقاطك عن كل دينار.</p>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {TIERS.map((t) => (
-              <div key={t.id} className="card overflow-hidden">
-                <div className={`bg-gradient-to-br ${t.card} px-6 py-8 text-white`}>
-                  <p className="text-sm text-white/80">العضوية</p>
-                  <p className="font-display text-3xl font-bold">{t.name}</p>
-                  <p className="mt-2 text-white/85">{t.min === 0 ? 'من أول يوم' : `من ${numberFmt.format(t.min)} نقطة مجمّعة`}</p>
-                </div>
-                <ul className="space-y-3 p-6">
-                  {t.perks.map((p) => (
-                    <li key={p} className="flex items-center gap-2.5">
-                      <Star className="h-4 w-4 shrink-0 fill-current text-gold" /> {p}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="container">
-          <h2 className="section-title">المكافآت</h2>
-          <p className="section-lead">أمثلة لما يمكنك الحصول عليه بنقاطك.</p>
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {rewards.map((r) => (
-              <div key={r.title} className="card flex flex-col p-6">
-                <span className="chip w-fit bg-gold-light/50 text-ink">{numberFmt.format(r.points_cost)} نقطة</span>
-                <p className="mt-4 text-lg font-bold">{r.title}</p>
-                {r.description && <p className="mt-1 text-ink-soft">{r.description}</p>}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="section bg-blush/50">
-        <div className="container grid gap-12 lg:grid-cols-2">
+      {/* Rewards, a price list in points */}
+      <section style={{ paddingBlock: 'var(--section-gap-s)' }}>
+        <div className="container grid gap-12 lg:grid-cols-[4fr_8fr] lg:gap-16">
           <div>
-            <h2 className="section-title">أسئلة شائعة</h2>
-            <div className="mt-8 space-y-3">
+            <h2 className="text-section font-bold">المكافآت</h2>
+            <p className="lead mt-5 text-ink-soft">تستبدلينها من حسابك، وتعرضين الكود في الاستقبال.</p>
+          </div>
+          <ul className="m-0 list-none border-t border-ink p-0">
+            {rewards.map((r) => (
+              <li key={r.title} className="grid grid-cols-[1fr_auto] items-baseline gap-6 border-b border-line py-7">
+                <span>
+                  <span className="block font-display text-title font-bold">{r.title}</span>
+                  {r.description && <span className="mt-1 block text-ink-soft">{r.description}</span>}
+                </span>
+                <span className="tabular whitespace-nowrap text-lg font-semibold">{numberFmt.format(r.points_cost)} نقطة</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Questions and terms */}
+      <section className="border-t border-line" style={{ paddingBlock: 'var(--section-gap-s)' }}>
+        <div className="container grid gap-16 lg:grid-cols-2">
+          <div>
+            <h2 className="text-section font-bold">أسئلة شائعة</h2>
+            <div className="mt-10 border-t border-ink">
               {faqs.map((f) => (
-                <details key={f.q} className="group card p-5 [&_summary::-webkit-details-marker]:hidden">
-                  <summary className="flex cursor-pointer items-center justify-between gap-4 font-semibold">
+                <details key={f.q} className="group border-b border-line [&_summary::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-semibold">
                     {f.q}
-                    <ChevronDown className="h-5 w-5 shrink-0 text-ink-muted transition group-open:rotate-180" />
+                    <span className="text-xl text-ink-muted transition-transform duration-short group-open:rotate-45" aria-hidden="true">
+                      +
+                    </span>
                   </summary>
-                  <p className="mt-3 leading-7 text-ink-soft">{f.a}</p>
+                  <p className="pb-6 text-ink-soft">{f.a}</p>
                 </details>
               ))}
             </div>
           </div>
           <div id="terms" className="scroll-mt-28">
-            <h2 className="section-title">شروط البرنامج</h2>
-            <ul className="mt-8 list-disc space-y-3 pr-5 leading-7 text-ink-soft marker:text-brand-400">
-              <li>تُحتسب النقاط على المبلغ المدفوع فعلياً بعد أي خصم.</li>
-              <li>النقاط شخصية ولا يمكن تحويلها أو استبدالها نقداً.</li>
-              <li>يُستخدم كود المكافأة مرة واحدة فقط ويجب عرضه عند الزيارة.</li>
-              <li>مكافأة دعوة الصديقة تُمنح مرة واحدة لكل صديقة جديدة بعد زيارتها الأولى.</li>
-              <li>يحق للمركز تعديل المكافآت أو قيمة النقاط مع إشعار مسبق على هذه الصفحة.</li>
+            <h2 className="text-section font-bold">شروط البرنامج</h2>
+            <ul className="m-0 mt-10 list-none border-t border-ink p-0 text-ink-soft">
+              <li className="border-b border-line py-5">تُحتسب النقاط على المبلغ المدفوع فعلياً بعد أي خصم.</li>
+              <li className="border-b border-line py-5">النقاط شخصية ولا يمكن تحويلها أو استبدالها نقداً.</li>
+              <li className="border-b border-line py-5">يُستخدم كود المكافأة مرة واحدة فقط ويجب عرضه عند الزيارة.</li>
+              <li className="border-b border-line py-5">مكافأة دعوة الصديقة تُمنح مرة واحدة لكل صديقة جديدة بعد زيارتها الأولى.</li>
+              <li className="border-b border-line py-5">يحق للمركز تعديل المكافآت أو قيمة النقاط مع إشعار مسبق على هذه الصفحة.</li>
             </ul>
           </div>
         </div>

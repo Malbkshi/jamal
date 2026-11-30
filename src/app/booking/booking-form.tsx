@@ -88,7 +88,7 @@ export default function BookingForm() {
   if (done) {
     return (
       <div className="card mx-auto max-w-xl p-8 text-center md:p-12">
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-success-paper text-success">
           <CalendarCheck2 className="h-8 w-8" />
         </span>
         <h2 className="mt-6 text-3xl font-bold">تم استلام طلب الحجز</h2>
@@ -101,7 +101,7 @@ export default function BookingForm() {
         </p>
         {user ? (
           <>
-            <p className="mt-6 rounded-xl bg-gold-light/40 px-4 py-3 text-ink">
+            <p className="mt-6 rounded-xl bg-gold-light px-4 py-3 text-ink">
               <Sparkles className="ml-1 inline h-4 w-4 text-gold" />
               ستُضاف حوالي <strong>{numberFmt.format(estPoints)}</strong> نقطة إلى حسابك بعد الزيارة.
             </p>
@@ -110,7 +110,7 @@ export default function BookingForm() {
             </Link>
           </>
         ) : (
-          <div className="mt-8 rounded-xl2 border border-brand-200 bg-brand-50/60 p-6 text-right">
+          <div className="mt-8 rounded-xl2 border border-brand-200 bg-brand-50 p-6 text-right">
             <p className="flex items-center gap-2 text-lg font-bold">
               <Gift className="h-5 w-5 text-brand-600" /> لا تفوّتي نقاط هذه الزيارة!
             </p>
@@ -142,14 +142,14 @@ export default function BookingForm() {
                   key={s.id}
                   onClick={() => toggle(s.id)}
                   aria-pressed={on}
-                  className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-right transition ${
+                  className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3.5 text-right transition-colors duration-short ${
                     on ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-100' : 'border-line bg-white hover:border-brand-300'
                   }`}
                 >
                   <span>
                     <span className="block font-semibold">{s.title}</span>
                     <span className="text-sm text-ink-muted">
-                      {s.duration} · {s.price} د.ل
+                      {s.duration}، {s.price} د.ل
                     </span>
                   </span>
                   <span
@@ -179,29 +179,29 @@ export default function BookingForm() {
                   key={v}
                   onClick={() => setDate(v)}
                   aria-pressed={on}
-                  className={`flex w-[4.5rem] shrink-0 flex-col items-center rounded-xl border py-3 transition ${
+                  className={`flex w-[4.5rem] shrink-0 flex-col items-center rounded-xl border py-3 transition-colors duration-short ${
                     on ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white hover:border-brand-300'
                   }`}
                 >
-                  <span className={`text-xs ${on ? 'text-white/80' : 'text-ink-muted'}`}>
+                  <span className={`text-xs ${on ? 'text-accent-ink' : 'text-ink-muted'}`}>
                     {d.toLocaleDateString('ar-LY', { weekday: 'short' })}
                   </span>
                   <span className="text-xl font-bold">{d.getDate()}</span>
-                  <span className={`text-xs ${on ? 'text-white/80' : 'text-ink-muted'}`}>
+                  <span className={`text-xs ${on ? 'text-accent-ink' : 'text-ink-muted'}`}>
                     {d.toLocaleDateString('ar-LY', { month: 'short' })}
                   </span>
                 </button>
               );
             })}
           </div>
-          <div className="mt-5 grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-2 min-[400px]:grid-cols-3 sm:grid-cols-4">
             {TIME_SLOTS.map((t) => (
               <button
                 type="button"
                 key={t}
                 onClick={() => setTime(t)}
                 aria-pressed={t === time}
-                className={`rounded-xl border px-2 py-2.5 text-sm font-medium transition ${
+                className={`whitespace-nowrap rounded-xl border px-2 py-2.5 text-sm font-medium transition-colors duration-short ${
                   t === time ? 'border-brand-600 bg-brand-600 text-white' : 'border-line bg-white hover:border-brand-300'
                 }`}
               >
@@ -275,8 +275,8 @@ export default function BookingForm() {
             <p className="flex justify-between">
               <span>الموعد</span>
               <span className="text-ink">
-                {date ? new Date(date + 'T00:00').toLocaleDateString('ar-LY', { weekday: 'short', day: 'numeric', month: 'short' }) : '—'}
-                {time && ` · ${formatSlot(time)}`}
+                {date ? new Date(date + 'T00:00').toLocaleDateString('ar-LY', { weekday: 'short', day: 'numeric', month: 'short' }) : 'لم يُحدد'}
+                {time && `، ${formatSlot(time)}`}
               </span>
             </p>
             <p className="flex justify-between text-base font-bold text-ink">
@@ -285,7 +285,7 @@ export default function BookingForm() {
             </p>
           </div>
           {total > 0 && (
-            <p className="mt-4 flex items-center gap-2 rounded-xl bg-gold-light/40 px-3 py-2.5 text-sm text-ink">
+            <p className="mt-4 flex items-center gap-2 rounded-xl bg-gold-light px-3 py-2.5 text-sm text-ink">
               <Sparkles className="h-4 w-4 shrink-0 text-gold" />
               {user
                 ? `ستكسبين حوالي ${numberFmt.format(estPoints)} نقطة (عضوية ${tierFor(lifetime).name})`
