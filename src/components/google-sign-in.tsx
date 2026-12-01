@@ -22,6 +22,22 @@ export default function GoogleSignIn({ next = '/account' }: { next?: string }) {
   async function go() {
     setError(null);
     setBusy(true);
+    // Ask Supabase first, so a disabled provider shows a message instead of a raw error page.
+    try {
+      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+      const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+      if (url && key) {
+        const res = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } });
+        const settings = (await res.json()) as { external?: { google?: boolean } };
+        if (!settings.external?.google) {
+          setBusy(false);
+          setError('الدخول بحساب Google غير متاح حالياً. سجّلي برقم الهاتف، أو حاولي لاحقاً.');
+          return;
+        }
+      }
+    } catch {
+      // If the check fails, try the sign-in anyway.
+    }
     const { error: err } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}${next}` },
