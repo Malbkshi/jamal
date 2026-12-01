@@ -8,12 +8,15 @@ import PasswordField from '@/components/password-field';
 import { supabase, friendlyError } from '@/lib/supabase';
 import { normalizePhone, phoneToAuthEmail } from '@/lib/loyalty';
 import { useAuth } from '@/components/auth-provider';
+import GoogleSignIn from '@/components/google-sign-in';
 import { site } from '@/lib/site';
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get('next')?.startsWith('/') ? params.get('next')! : '/account';
+  const rawNext = params.get('next') ?? '';
+  // Only same-site paths: '//host' and '/\\host' would leave the site.
+  const next = /^\/(?![/\\])/.test(rawNext) ? rawNext : '/account';
   const { user } = useAuth();
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -40,7 +43,9 @@ function LoginForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5" noValidate>
+    <>
+    <GoogleSignIn />
+    <form onSubmit={submit} className="mt-6 space-y-5" noValidate>
       <div>
         <label htmlFor="phone" className="field-label">رقم الهاتف</label>
         <input id="phone" className="field text-left" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="092 427 5555"
@@ -62,6 +67,7 @@ function LoginForm() {
         وسنساعدك.
       </p>
     </form>
+    </>
   );
 }
 

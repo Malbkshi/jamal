@@ -19,6 +19,8 @@ interface AuthState {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
+  /** False while the profile of the signed-in user is still being fetched. */
+  profileReady: boolean;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -27,6 +29,7 @@ const AuthContext = createContext<AuthState>({
   user: null,
   profile: null,
   loading: true,
+  profileReady: false,
   refreshProfile: async () => {},
   signOut: async () => {},
 });
@@ -35,14 +38,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
+  const [profileReady, setProfileReady] = useState(false);
 
   const loadProfile = useCallback(async (u: User | null) => {
     if (!u) {
       setProfile(null);
+      setProfileReady(true);
       return;
     }
+    setProfileReady(false);
     const { data } = await supabase.from('profiles').select('*').eq('id', u.id).maybeSingle();
     setProfile((data as Profile) ?? null);
+    setProfileReady(true);
   }, []);
 
   useEffect(() => {
@@ -74,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     user,
     profile,
     loading,
+    profileReady,
     refreshProfile: () => loadProfile(user),
     signOut: async () => {
       await supabase.auth.signOut();

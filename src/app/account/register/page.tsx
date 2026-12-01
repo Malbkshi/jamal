@@ -8,6 +8,7 @@ import PasswordField from '@/components/password-field';
 import { supabase, friendlyError } from '@/lib/supabase';
 import { normalizePhone, phoneToAuthEmail, WELCOME_POINTS } from '@/lib/loyalty';
 import { useAuth } from '@/components/auth-provider';
+import GoogleSignIn from '@/components/google-sign-in';
 
 function RegisterForm() {
   const router = useRouter();
@@ -52,7 +53,9 @@ function RegisterForm() {
   }
 
   return (
-    <form onSubmit={submit} className="space-y-5" noValidate>
+    <>
+    <GoogleSignIn />
+    <form onSubmit={submit} className="mt-6 space-y-5" noValidate>
       <div>
         <label htmlFor="name" className="field-label">الاسم الكامل</label>
         <input id="name" className="field" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -91,6 +94,7 @@ function RegisterForm() {
         <Link href="/account/login" className="whitespace-nowrap font-semibold text-brand-700 hover:underline">سجّلي الدخول</Link>
       </p>
     </form>
+    </>
   );
 }
 

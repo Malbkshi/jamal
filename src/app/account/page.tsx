@@ -9,7 +9,7 @@ import {
 import { useAuth } from '@/components/auth-provider';
 import MembershipCard from '@/components/membership-card';
 import { supabase, friendlyError } from '@/lib/supabase';
-import { tierFor, nextTier, numberFmt, dateFmt, formatPhone, localToday, REFERRAL_POINTS, WELCOME_POINTS } from '@/lib/loyalty';
+import { normalizePhone, tierFor, nextTier, numberFmt, dateFmt, formatPhone, localToday, REFERRAL_POINTS, WELCOME_POINTS } from '@/lib/loyalty';
 import { bookingStatus, formatSlot, type Booking } from '@/lib/booking';
 import { services } from '@/data/services';
 import { site } from '@/lib/site';
@@ -34,7 +34,7 @@ const serviceTitle = (id: string) => services.find((s) => s.id === id)?.title ??
 function AccountDashboard() {
   const router = useRouter();
   const params = useSearchParams();
-  const { user, profile, loading, refreshProfile, signOut } = useAuth();
+  const { user, profile, loading, profileReady, refreshProfile, signOut } = useAuth();
   const [tab, setTab] = useState<TabId>('rewards');
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
@@ -61,21 +61,14 @@ function AccountDashboard() {
 
   useEffect(() => {
     load();
-    if (user) syncWalletCard();
-  }, [load, user]);
+    if (user && profile) syncWalletCard();
+  }, [load, user, profile]);
 
-  if (loading || !user) {
+  if (loading || !user || !profileReady) {
     return <div className="container py-24 text-center text-ink-muted">جارٍ التحميل…</div>;
   }
 
-  if (!profile) {
-    return (
-      <div className="container py-24 text-center">
-        <p className="text-lg">لم نجد بيانات العضوية لهذا الحساب.</p>
-        <a href={site.whatsapp} className="btn-primary mt-6">تواصلي معنا</a>
-      </div>
-    );
-  }
+  if (!profile) return <CompleteProfile />;
 
   const tier = tierFor(profile.lifetime_points);
   const next = nextTier(profile.lifetime_points);
@@ -434,5 +427,81 @@ export default function AccountPage() {
     <Suspense>
       <AccountDashboard />
     </Suspense>
+  );
+}
+
+/** A Google account arrives without a phone number: finish the membership here. */
+function CompleteProfile() {
+  const router = useRouter();
+  const { user, refreshProfile, signOut } = useAuth();
+  const meta = (user?.user_metadata ?? {}) as { full_name?: string; name?: string };
+  const [name, setName] = useState(meta.full_name ?? meta.name ?? '');
+  const [phone, setPhone] = useState('');
+  const [referral, setReferral] = useState('');
+  const [agree, setAgree] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    const normalized = normalizePhone(phone);
+    if (name.trim().length < 2) return setError('اكتبي اسمك.');
+    if (!normalized) return setError('رقم الهاتف غير صحيح. مثال: 0924275555');
+    if (!agree) return setError('يرجى الموافقة على شروط نادي الجمال.');
+    setBusy(true);
+    const { error: err } = await supabase.rpc('complete_profile', {
+      p_full_name: name.trim(),
+      p_phone: normalized,
+      p_referral_code: referral.trim() || null,
+    });
+    setBusy(false);
+    if (err) return setError(friendlyError(err));
+    await refreshProfile();
+    router.replace('/account?welcome=1');
+  }
+
+  return (
+    <section className="container max-w-xl py-12 md:py-20">
+      <h1 className="text-display-s font-bold">خطوة أخيرة</h1>
+      <p className="lead mt-4 text-ink-soft">
+        أضيفي رقم هاتفك لنربط حجوزاتك ونقاطك بحسابك، واستلمي {WELCOME_POINTS} نقطة هدية الترحيب.
+      </p>
+      {user?.email && <p className="mt-3 text-sm text-ink-muted">الحساب: <span dir="ltr">{user.email}</span></p>}
+      <form onSubmit={submit} className="mt-10 space-y-5" noValidate>
+        <div>
+          <label htmlFor="cp-name" className="field-label">الاسم الكامل</label>
+          <input id="cp-name" className="field" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+        </div>
+        <div>
+          <label htmlFor="cp-phone" className="field-label">رقم الهاتف</label>
+          <input id="cp-phone" className="field text-left" dir="ltr" inputMode="tel" autoComplete="tel" placeholder="092 427 5555"
+            value={phone} onChange={(e) => setPhone(e.target.value)} required />
+          <p className="mt-1.5 text-xs text-ink-muted">استخدمي نفس الرقم الذي تحجزين به لتُضاف نقاطك تلقائياً.</p>
+        </div>
+        <div>
+          <label htmlFor="cp-ref" className="field-label">
+            كود الدعوة <span className="font-normal text-ink-muted">(اختياري)</span>
+          </label>
+          <input id="cp-ref" className="field text-left font-mono" dir="ltr" maxLength={6}
+            value={referral} onChange={(e) => setReferral(e.target.value.toUpperCase())} />
+        </div>
+        <label className="flex items-start gap-3 text-sm text-ink-soft">
+          <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1 h-4 w-4 accent-brand-600" />
+          <span>
+            أوافق على{' '}
+            <Link href="/loyalty#terms" className="whitespace-nowrap font-semibold text-brand-700 hover:underline" target="_blank">شروط نادي الجمال</Link>{' '}
+            وعلى تواصل المركز معي بخصوص مواعيدي وعروضي.
+          </span>
+        </label>
+        {error && <p className="alert-error" role="alert">{error}</p>}
+        <button type="submit" className="btn-primary w-full" disabled={busy}>
+          {busy ? 'جارٍ الحفظ…' : `إكمال العضوية واستلام ${WELCOME_POINTS} نقطة`}
+        </button>
+        <button type="button" className="btn-ghost w-full" onClick={async () => { await signOut(); router.replace('/'); }}>
+          تسجيل الخروج
+        </button>
+      </form>
+    </section>
   );
 }
